@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据资产 · Social Media Studio</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v3">
+    <script src="/static/universe.js?v={{ asset_version }}_v3" defer></script>
+</head>
+<body class="data-page">
+<canvas id="universe"></canvas>
+
+{% include "partials/waves.html" %}
+
+{% include "partials/header.html" %}
+
+<div class="page-wrapper">
+    <main class="content-wrap">
+        <div class="workspace-hero">
+            <div class="workspace-hero-main">
+                <div class="workspace-hero-icon">数</div>
+                <div class="workspace-hero-copy">
+                    <div class="workspace-eyebrow">DATA ASSETS</div>
+                    <h1>数据资产</h1>
+                    <p>采集结果查询 · 视觉画廊与结构化表切换 · 导出 / 下载</p>
+                    <div class="workspace-meta">
+                        <span>内容 / 评论 / 作者 / 媒体</span><span>画廊卡片 + 表格双视图</span><span>CSV · JSON 导出</span>
+                    </div>
+                </div>
+            </div>
+            <aside class="workspace-hero-telemetry" aria-label="数据仓库概览">
+                <div class="telemetry-item">
+                    <span class="telemetry-label">存储引擎</span>
+                    <strong class="telemetry-value"><i class="telemetry-dot"></i><span>SQLite + JSONL</span></strong>
+                    <small class="telemetry-sub">output/state/crawler.db</small>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">当前视图</span>
+                    <strong class="telemetry-value" id="dataHeroViewLabel">画廊卡片视图</strong>
+                    <small class="telemetry-sub">支持一键切换结构化表格</small>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">当前筛选</span>
+                    <strong class="telemetry-value" id="dataHeroFilterLabel">全部平台</strong>
+                    <small class="telemetry-sub" id="dataHeroTaskCount">实时同步任务列表</small>
+                </div>
+            </aside>
+        </div>
+
+        <div class="data-stats-strip" id="dataStatsStrip">
+            <button type="button" class="data-stat-card active" data-dataset="content" onclick="selectDatasetStat('content')">
+                <span class="data-stat-label">CONTENT · 内容</span>
+                <strong class="data-stat-num" id="statCountContent">—</strong>
+            </button>
+            <button type="button" class="data-stat-card" data-dataset="comment" onclick="selectDatasetStat('comment')">
+                <span class="data-stat-label">COMMENTS · 评论 / 事件</span>
+                <strong class="data-stat-num" id="statCountComment">—</strong>
+            </button>
+            <button type="button" class="data-stat-card" data-dataset="creator" onclick="selectDatasetStat('creator')">
+                <span class="data-stat-label">CREATORS · 作者</span>
+                <strong class="data-stat-num" id="statCountCreator">—</strong>
+            </button>
+            <button type="button" class="data-stat-card" data-dataset="media" onclick="selectDatasetStat('media')">
+                <span class="data-stat-label">MEDIA · 媒体附件</span>
+                <strong class="data-stat-num" id="statCountMedia">—</strong>
+            </button>
+        </div>
+
+        <div class="panel">
+            <div class="filter-bar">
+                <div class="field">
+                    <label for="dataDataset">数据类型</label>
+                    <select id="dataDataset">
+                        <option value="content">内容</option>
+                        <option value="comment">评论 / 子评论</option>
+                        <option value="creator">作者</option>
+                        <option value="media">媒体附件</option>
+                        <option value="downloads">旧版下载索引</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="dataPlatform">来源平台</label>
+                    <select id="dataPlatform"><option value="">全部</option></select>
+                </div>
+                <div class="field">
+                    <label for="dataTask">任务 ID</label>
+                    <select id="dataTask"><option value="">全部</option></select>
+                </div>
+                <div class="field">
+                    <label for="dataKeyword">关键词筛选</label>
+                    <input type="text" id="dataKeyword" placeholder="模糊匹配">
+                </div>
+                <div class="field">
+                    <label for="dataPageSize">每页</label>
+                    <select id="dataPageSize"><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
+                </div>
+                <div class="actions-row" style="margin-top:0; margin-left:auto;">
+                    <div class="view-mode-switch" role="group" aria-label="视图模式">
+                        <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')">🖼️ 画廊卡片</button>
+                        <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')">📋 结构化表</button>
+                    </div>
+                    <button class="success-btn small" onclick="exportData('csv')">导出 CSV</button>
+                    <button class="success-btn small" onclick="exportData('json')">导出 JSON</button>
+                    <button class="ghost-btn small" onclick="loadData(1)">刷新</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div id="dataGalleryWrap" class="data-gallery-grid"></div>
+            <div id="dataTableWrap" class="table-wrap" style="display:none;">
+                <table>
+                    <thead id="dataHead"></thead>
+                    <tbody id="dataBody"><tr><td class="empty-cell">无数据</td></tr></tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="dataInfo" class="muted"></span>
+                <div class="pager">
+                    <button class="ghost-btn small" onclick="changePage(-1)">上一页</button>
+                    <span id="pageInfo" class="muted"></span>
+                    <button class="ghost-btn small" onclick="changePage(1)">下一页</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+let currentPage = 1, debounceTimer = null, currentDataViewMode = 'gallery';
+const PLATFORM_LABELS = {
+    xhs:'小红书', douyin:'抖音', bilibili:'哔哩哔哩', kuaishou:'快手',
+    weibo:'微博', tieba:'百度贴吧', zhihu:'知乎', tiktok:'TikTok',
+    ins:'Instagram', instagram:'Instagram', youtube:'YouTube', facebook:'Facebook',
+    twitter:'X / Twitter', demo:'功能测试'
+};
+const TABLE_CONFIG = {
+    preview: { label: '预览', render: r => r.previewUrl ? `<img class="thumb" src="${r.previewUrl}">` : '-' },
+    title:   { label: '标题', render: r => esc(r.title) },
+    keyword: { label: '关键词', render: r => esc(r.keyword) },
+    source:  { label: '来源', render: r => esc(r.source) },
+    task_id: { label: '任务ID', render: r => esc(r.task_id) },
+    ts:      { label: '时间', render: r => r.ts ? new Date(r.ts*1000).toLocaleString() : '-' },
+};
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function displayValue(v){ return esc(typeof v === 'object' && v !== null ? JSON.stringify(v) : v); }
+function publicMediaUrl(value) {
+    const url = String(value || '').trim();
+    if (url.startsWith('//')) return `https:${url}`;
+    if (url.startsWith('http://')) return `https://${url.slice(7)}`;
+    return url;
+}
+function metricText(metrics) {
+    if (!metrics || typeof metrics !== 'object') return '';
+    return Object.entries(metrics)
+        .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+        .slice(0, 6)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(' · ');
+}
+
+function setDataViewMode(mode) {
+    currentDataViewMode = mode;
+    document.getElementById('viewGalleryBtn').classList.toggle('active', mode === 'gallery');
+    document.getElementById('viewTableBtn').classList.toggle('active', mode === 'table');
+    document.getElementById('dataGalleryWrap').style.display = mode === 'gallery' ? '' : 'none';
+    document.getElementById('dataTableWrap').style.display = mode === 'table' ? '' : 'none';
+    const lbl = document.getElementById('dataHeroViewLabel');
+    if (lbl) lbl.textContent = mode === 'gallery' ? '画廊卡片视图' : '结构化表格';
+}
+
+function selectDatasetStat(ds) {
+    const sel = document.getElementById('dataDataset');
+    sel.value = ds;
+    sel.dispatchEvent(new Event('change'));
+}
+
+async function loadDataStats() {
+    try {
+        const params = new URLSearchParams({
+            platform: document.getElementById('dataPlatform').value,
+            task_id: document.getElementById('dataTask').value,
+        });
+        const res = await fetch('/api/entities/stats?' + params).then(r => r.json());
+        const s = res.stats || {};
+        const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? 0; };
+        setNum('statCountContent', s.content ?? 0);
+        setNum('statCountComment', s.comment ?? 0);
+        setNum('statCountCreator', s.creator ?? 0);
+        setNum('statCountMedia', s.media ?? 0);
+    } catch (_) {}
+}
+
+async function loadSources() {
+    const res = await fetch('/api/sources').then(r=>r.json());
+    const sel = document.getElementById('dataPlatform');
+    (res.sources||[]).forEach(s => sel.appendChild(new Option(PLATFORM_LABELS[s.platform] || s.display_name || s.platform, s.platform)));
+}
+async function loadTasks() {
+    const res = await fetch('/api/tasks').then(r=>r.json());
+    const tasks = res.tasks || [];
+    const sel = document.getElementById('dataTask'); const cur = sel.value;
+    sel.innerHTML = '<option value="">全部</option>';
+    tasks.forEach(t => sel.appendChild(new Option(`${t.task_id} [${t.platform}] ${t.status}`, t.task_id)));
+    if (cur) sel.value = cur;
+    const tc = document.getElementById('dataHeroTaskCount');
+    if (tc) tc.textContent = `累计 ${tasks.length} 个历史任务`;
+}
+
+async function loadData(page) {
+    currentPage = page || currentPage;
+    const plat = document.getElementById('dataPlatform').value;
+    document.body.className = plat ? `data-page workspace-${plat}` : 'data-page';
+    const fl = document.getElementById('dataHeroFilterLabel');
+    if (fl) fl.textContent = plat ? (PLATFORM_LABELS[plat] || plat) : '全部平台';
+
+    const dataset = document.getElementById('dataDataset').value;
+    document.querySelectorAll('#dataStatsStrip .data-stat-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dataset === dataset);
+    });
+    loadDataStats();
+
+    const params = new URLSearchParams({
+        platform: plat,
+        task_id: document.getElementById('dataTask').value,
+        keyword: document.getElementById('dataKeyword').value,
+        page: currentPage,
+        page_size: document.getElementById('dataPageSize').value,
+    });
+    if (dataset !== 'downloads') params.set('dataset', dataset);
+    const endpoint = dataset === 'downloads' ? '/api/data?' : '/api/entities?';
+    const res = await fetch(endpoint + params).then(r=>r.json());
+    renderTable(res);
+    renderGallery(res, dataset);
+}
+
+function renderTable(res) {
+    const rows = res.data || [];
+    const head = document.getElementById('dataHead'), body = document.getElementById('dataBody');
+    const keys = []; const known = Object.keys(TABLE_CONFIG); const sample = rows[0] || {};
+    known.forEach(k => { if (k==='preview' || k in sample) keys.push(k); });
+    Object.keys(sample).forEach(k => { if (!keys.includes(k) && !['_content','filename'].includes(k)) keys.push(k); });
+    head.innerHTML = '<tr>' + keys.map(k=>`<th>${TABLE_CONFIG[k]?.label || esc(k)}</th>`).join('') + '</tr>';
+    if (!rows.length) {
+        body.innerHTML = `<tr><td class="empty-cell" colspan="${keys.length||1}">无数据</td></tr>`;
+    } else {
+        body.innerHTML = rows.map(r => '<tr>' + keys.map(k => {
+            const cfg = TABLE_CONFIG[k]; return `<td>${cfg ? cfg.render(r) : displayValue(r[k])}</td>`;
+        }).join('') + '</tr>').join('');
+    }
+    document.getElementById('dataInfo').textContent = `共 ${res.total} 条`;
+    document.getElementById('pageInfo').textContent = `${res.page} / ${res.total_pages}`;
+}
+
+function renderGallery(res, dataset) {
+    const wrap = document.getElementById('dataGalleryWrap');
+    if (!wrap) return;
+    const rows = res.data || [];
+    if (!rows.length) {
+        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;">无匹配数据</div>';
+        return;
+    }
+    wrap.innerHTML = rows.map(r => {
+        const plat = r.platform || r.source || '';
+        const platName = PLATFORM_LABELS[plat] || plat || '未知来源';
+        const cover = publicMediaUrl(r.cover_url || r.avatar_url || r.previewUrl || r.remote_url || '');
+        const isImg = cover && !/\.(mp4|mov|m3u8)(\?|$)/i.test(cover);
+        const title = r.title || r.name || r.text || r.remote_id || r.sourceId || '未命名记录';
+        const desc = r.description || r.bio || (dataset === 'comment' ? '' : (r.text || '')) || '';
+        const author = r.creator_name || r.name || (r.keyword ? `关键词: ${r.keyword}` : '');
+        const tsVal = r.published_ts || r.updated_ts || r.ts;
+        const timeStr = tsVal ? new Date((tsVal > 1e11 ? tsVal : tsVal * 1000)).toLocaleString() : '';
+        const metrics = metricText(r.metrics) || (r.like_count != null ? `点赞: ${r.like_count}` : '');
+        const linkUrl = r.source_url || r.profile_url || r.remote_url || r.previewUrl || r.sourceUrl || '';
+        return `
+            <article class="asset-gallery-card">
+                <div class="asset-card-head">
+                    <span class="asset-plat-pill">${esc(platName)}</span>
+                    <span class="asset-type-pill">${esc(r.content_type || r.media_type || dataset)}</span>
+                </div>
+                ${isImg ? `<div class="asset-card-thumb"><img src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'"></div>` : ''}
+                <div class="asset-card-body">
+                    <h4 class="asset-card-title">${esc(title)}</h4>
+                    ${desc ? `<p class="asset-card-desc">${esc(desc)}</p>` : ''}
+                </div>
+                <footer class="asset-card-foot">
+                    <div class="asset-card-meta">
+                        ${author ? `<span>${esc(author)}</span>` : ''}
+                        ${metrics ? `<small>${esc(metrics)}</small>` : ''}
+                    </div>
+                    <div class="asset-card-actions">
+                        ${timeStr ? `<time>${esc(timeStr)}</time>` : ''}
+                        ${linkUrl ? `<a href="${esc(linkUrl)}" target="_blank" rel="noopener noreferrer">查看源 ↗</a>` : ''}
+                    </div>
+                </footer>
+            </article>
+        `;
+    }).join('');
+}
+
+function changePage(d){ loadData(Math.max(1, currentPage + d)); }
+
+function exportData(format) {
+    const params = new URLSearchParams({
+        platform: document.getElementById('dataPlatform').value,
+        task_id: document.getElementById('dataTask').value,
+        keyword: document.getElementById('dataKeyword').value,
+        format,
+    });
+    const dataset = document.getElementById('dataDataset').value;
+    if (dataset !== 'downloads') params.set('dataset', dataset);
+    const endpoint = dataset === 'downloads' ? '/api/export?' : '/api/entities/export?';
+    if (format === 'csv') { window.location.href = endpoint + params; }
+    else {
+        fetch(endpoint + params).then(r=>r.json()).then(res => {
+            const blob = new Blob([JSON.stringify(res,null,2)], {type:'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'export.json'; a.click(); URL.revokeObjectURL(a.href);
+        });
+    }
+}
+
+document.getElementById('dataKeyword').addEventListener('input', () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(()=>loadData(1), 500); });
+document.getElementById('dataDataset').addEventListener('change', ()=>loadData(1));
+document.getElementById('dataPlatform').addEventListener('change', ()=>loadData(1));
+document.getElementById('dataTask').addEventListener('change', ()=>loadData(1));
+document.getElementById('dataPageSize').addEventListener('change', ()=>loadData(1));
+
+loadSources(); loadTasks(); loadData(1);
+setInterval(loadTasks, 5000);
+</script>
+</body>
+</html>

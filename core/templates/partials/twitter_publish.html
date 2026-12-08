@@ -1,0 +1,38 @@
+<div class="tab-panel" id="tab-publish">
+    <div class="panel twitter-publisher" id="twitterPublisher">
+        <div class="panel-header"><h2>X 内容发布</h2><span class="muted">TEXT POSTS · THREAD · REPLY</span></div>
+        <div class="instruction">这是实际发帖，不是采集。先核对账号和正文，再确认发布。后一条会回复前一条；中途失败立即停止，网络问题不会自动重发。当前仅支持文字，不上传图片或视频。</div>
+        <div class="choice-buttons" id="publishModes" style="margin:16px 0;">
+            <button type="button" class="choice-btn active" data-publish-mode="thread">Thread 连续帖</button>
+            <button type="button" class="choice-btn" data-publish-mode="post">单条发帖</button>
+            <button type="button" class="choice-btn" data-publish-mode="reply">回复推文</button>
+        </div>
+        <div class="field-row">
+            <div class="field"><label for="publishReplyTo" id="publishReplyLabel">接到已有推文下（可选）</label>
+                <input id="publishReplyTo" type="text" placeholder="https://x.com/账号/status/推文ID"></div>
+            <div class="field"><label for="publishInterval">Thread 逐条间隔（秒）</label>
+                <input id="publishInterval" type="number" value="2" min="2" max="60" class="num-input"></div>
+            <div class="field"><label for="publishFile">读取本机 TXT / Markdown</label>
+                <input id="publishFile" type="file" accept=".txt,.md,text/plain,text/markdown"></div>
+        </div>
+        <label class="section-label" for="publishText" style="margin-top:16px;">正文（Thread 用单独一行 --- 分隔，保留帖内换行）</label>
+        <textarea id="publishText" rows="9" maxlength="100000" placeholder="第一条：故事从这里开始。&#10;&#10;---&#10;&#10;第二条：回复上一条，继续故事。"></textarea>
+        <div class="muted" id="publishDraftHint" style="margin-top:8px;"></div>
+        <label class="publish-long-option"><input type="checkbox" id="publishAllowLong"> 我的账号支持 Premium 长推，允许单条超过 280 权重（X 最终校验权限和长度）</label>
+        <div class="actions-row">
+            <button type="button" class="ghost-btn" id="publishPreviewBtn">核对账号并预览（不发帖）</button>
+            <button type="button" class="ghost-btn" id="publishHistoryBtn">刷新发布记录</button>
+        </div>
+        <div id="publishError" role="alert" class="publish-error" hidden></div>
+        <section id="publishPreview" class="publish-preview" hidden>
+            <h3 id="publishAccount"></h3>
+            <p class="muted">以下是实际发送内容；预计权重仅作提示，以 X 的校验为准。修改任何选项后需要重新预览。</p>
+            <div id="publishPreviewPosts" class="publish-posts"></div>
+            <label class="publish-confirm"><input type="checkbox" id="publishConfirm"><span id="publishConfirmText">我已核对发布账号和每条正文，确认立即发布。</span></label>
+            <button type="button" id="publishStartBtn" class="primary-btn" disabled>确认发布</button>
+        </section>
+        <div id="publishProgress" role="status" class="publish-progress" hidden></div>
+        <div class="publish-history-head"><h3>最近发布记录</h3><span class="muted">只保留链接和状态，不保存草稿正文或 Cookie</span></div>
+        <div id="publishHistory" class="publish-posts"><div class="muted">暂无发布记录</div></div>
+    </div>
+</div>

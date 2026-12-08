@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="面向视频与社交媒体的采集、下载和数据资产工作台">
+    <title>Media Orbit · 视频采集工作台</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v6">
+    <link rel="stylesheet" href="/static/portal.css?v={{ asset_version }}_v6">
+    <script src="/static/universe.js?v={{ asset_version }}_v6" defer></script>
+</head>
+<body class="portal-page">
+<canvas id="universe" aria-hidden="true"></canvas>
+{% include "partials/waves.html" %}
+
+<header class="orbit-topbar">
+    <a class="orbit-brand" href="/" aria-label="返回首页">
+        <span class="orbit-brand-mark"><i></i></span>
+        <span><b>MEDIA ORBIT</b><small>COLLECTION SYSTEM</small></span>
+    </a>
+    <nav class="orbit-nav" aria-label="主要导航">
+        <a href="#platforms">平台矩阵</a>
+        <a href="/xhs#health">账号健康</a>
+        <a href="/data">数据资产</a>
+    </nav>
+    <div class="orbit-system-status"><i></i><span>CORE ONLINE</span><b>LOCAL</b></div>
+</header>
+
+<main class="orbit-shell">
+    <section class="orbit-hero">
+        <div class="orbit-hero-copy">
+            <div class="orbit-eyebrow"><span>VIDEO-FIRST WORKFLOW</span><i></i><em>13 SOURCES CONNECTED</em></div>
+            <h1>找到内容，<br><span>把它带回来。</span></h1>
+            <p>从平台搜索、创作者主页到视频下载与直播采集，统一进入一条清晰、可追踪、可复用的素材工作流。</p>
+
+            <form class="orbit-launcher" id="portalLauncher">
+                <label for="portalTarget">快速开始 · 支持 1,800+ 站点 yt-dlp 原地直连下载 & 13 平台工作台跳转</label>
+                <div class="orbit-launcher-control">
+                    <span class="orbit-prompt" aria-hidden="true">›</span>
+                    <input id="portalTarget" name="target" autocomplete="off"
+                           placeholder="粘贴任意视频 / m3u8 链接直接解析下载，或输入采集关键词">
+                    <button type="button" id="portalDirectParseBtn" class="orbit-btn-direct" title="使用内置 yt-dlp + FFmpeg 在首页直接解析并下载视频/音频">⚡ 解析直下</button>
+                    <button type="submit" class="orbit-btn-workspace" title="带着链接或关键词进入对应平台采集工作台">识别并进入 <span>↗</span></button>
+                </div>
+                <div class="orbit-launcher-meta">
+                    <span id="portalHint">粘贴链接可点「⚡ 解析直下」在当前页直接选画质下载，或点「识别并进入」前往对应平台工作台</span>
+                    <span class="orbit-key"><kbd>Enter</kbd> 启动</span>
+                </div>
+            </form>
+
+            <!-- LibreGet 风格：首页原地解析多画质预览与 yt-dlp + FFmpeg 直连下载抽屉 -->
+            <section id="universalDrawer" class="orbit-uni-drawer" hidden aria-live="polite">
+                <div class="uni-drawer-head">
+                    <div class="uni-drawer-badges">
+                        <span class="uni-badge-engine">LIBREGET · YT-DLP DIRECT</span>
+                        <span class="uni-badge-site" id="uniExtractorBadge">解析中...</span>
+                        <span class="uni-badge-meta" id="uniEnvBadge">FFmpeg 自动音画合成</span>
+                    </div>
+                    <button type="button" class="uni-drawer-close" id="uniCloseBtn" aria-label="收起解析面板">×</button>
+                </div>
+
+                <div class="uni-drawer-body">
+                    <div class="uni-thumb-box" id="uniThumbBox">
+                        <img id="uniThumbImg" alt="媒体封面" referrerpolicy="no-referrer" hidden>
+                        <div class="uni-thumb-placeholder" id="uniThumbPlaceholder">🎬</div>
+                        <span class="uni-duration-tag" id="uniDurationTag" hidden>00:00</span>
+                    </div>
+                    <div class="uni-info-col">
+                        <h3 class="uni-media-title" id="uniMediaTitle">正在连接源站嗅探媒体流...</h3>
+                        <p class="uni-media-sub" id="uniMediaSub">支持 YouTube、Bilibili、TikTok、X/Twitter、抖音及 1,800+ 站点 / HLS(.m3u8) 直连</p>
+                        <div class="uni-quality-row" id="uniQualityRow" role="radiogroup" aria-label="选择下载画质与格式">
+                            <button type="button" class="uni-q-pill active" data-quality="best">🎬 最高画质 (MP4)</button>
+                            <button type="button" class="uni-q-pill" data-quality="1080p">📺 1080p 高清</button>
+                            <button type="button" class="uni-q-pill" data-quality="720p">📺 720p 标准</button>
+                            <button type="button" class="uni-q-pill" data-quality="audio">🎵 仅提取音频</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="uni-drawer-foot">
+                    <div class="uni-progress-col">
+                        <div class="uni-progress-labels">
+                            <span id="uniStatusText">● 请选择画质后点击右侧按钮开始直连下载</span>
+                            <span id="uniSpeedText" class="uni-speed-label"></span>
+                        </div>
+                        <div class="uni-progress-track">
+                            <div id="uniProgressBar" class="uni-progress-fill" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="uni-action-btns">
+                        <button type="button" id="uniStartDlBtn" class="uni-dl-btn">⬇ 立即直连下载</button>
+                        <a id="uniSaveFileLink" class="uni-save-btn" href="#" download hidden>💾 保存到电脑</a>
+                        <a id="uniViewAssetLink" class="uni-asset-btn" href="/data" hidden>🖼️ 资产库查看</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 首屏高频直达船坞：无需滚屏即可直达常用平台，悬停实时联动右侧日食与海浪变色 -->
+            <div class="orbit-quick-dock" aria-label="高频平台直达船坞">
+                <div class="orbit-dock-head">
+                    <span>⚡ 高频信号源直达（悬停预览星轨主题）</span>
+                    <a href="#platforms">完整 13 源矩阵 ↓</a>
+                </div>
+                <div class="orbit-dock-pills">
+                    <a href="/xhs" data-orbit-color="#ff3655" data-orbit-code="XHS LAB" data-orbit-sub="小红书 · 笔记 / 评论 / 主页">
+                        <i style="background:#ff3655"></i><span>小红书</span>
+                    </a>
+                    <a href="/douyin" data-orbit-color="#25f4ee" data-orbit-code="DOUYIN" data-orbit-sub="抖音 · 视频 / 直播 / 纯算评论">
+                        <i style="background:#25f4ee"></i><span>抖音</span>
+                    </a>
+                    <a href="/workspace/channels" data-orbit-color="#fa9d3b" data-orbit-code="CHANNELS" data-orbit-sub="微信视频号 · 作品 / 评论 / 无水印">
+                        <i style="background:#fa9d3b"></i><span>视频号</span>
+                    </a>
+                    <a href="/workspace/bilibili" data-orbit-color="#22b9f1" data-orbit-code="BILIBILI" data-orbit-sub="B站 · 免浏览器 WBI 纯协议">
+                        <i style="background:#22b9f1"></i><span>哔哩哔哩</span>
+                    </a>
+                    <a href="/workspace/kuaishou" data-orbit-color="#ff5b22" data-orbit-code="KUAISHOU" data-orbit-sub="快手 · 短视频 / GraphQL 评论">
+                        <i style="background:#ff5b22"></i><span>快手</span>
+                    </a>
+                    <a href="/workspace/weibo" data-orbit-color="#ff6a2a" data-orbit-code="WEIBO" data-orbit-sub="微博 · 综合搜索 / 主页归档">
+                        <i style="background:#ff6a2a"></i><span>微博</span>
+                    </a>
+                    <a href="/tiktok" data-orbit-color="#fe2c55" data-orbit-code="TIKTOK" data-orbit-sub="TikTok · 逆向 API / 视频下载">
+                        <i style="background:#fe2c55"></i><span>TikTok</span>
+                    </a>
+                    <a href="/twitter" data-orbit-color="#38bdf8" data-orbit-code="X / TWITTER" data-orbit-sub="X · 采集 / Thread 发帖">
+                        <i style="background:#38bdf8"></i><span>X / Twitter</span>
+                    </a>
+                    <a href="/youtube" data-orbit-color="#ff3030" data-orbit-code="YOUTUBE" data-orbit-sub="YouTube · 频道 / FFmpeg 合成">
+                        <i style="background:#ff3030"></i><span>YouTube</span>
+                    </a>
+                    <a href="/ins" data-orbit-color="#d946ef" data-orbit-code="INSTAGRAM" data-orbit-sub="Instagram · 1080p 高清图集">
+                        <i style="background:#d946ef"></i><span>Instagram</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="orbit-hero-actions">
+                <a class="orbit-primary" href="/console" data-orbit-color="#ffb33f" data-orbit-code="LIVE" data-orbit-sub="MEDIA CORE · 13 SOURCES">打开统一采集中心 <span>→</span></a>
+                <a class="orbit-secondary-link" href="/data">浏览本地数据资产 (<span id="heroInlineAssetCount">SQLite</span>) <span>→</span></a>
+            </div>
+        </div>
+
+        <div class="orbit-visual-wrap">
+            <div class="orbit-visual" aria-label="采集系统运行状态">
+                <div class="orbit-aura"></div>
+                <div class="orbit-ring ring-one"><i></i><i></i></div>
+                <div class="orbit-ring ring-two"><i></i></div>
+                <div class="orbit-ring ring-three"></div>
+                <div class="orbit-eclipse">
+                    <div>
+                        <strong id="orbitCoreTitle">LIVE</strong>
+                        <span id="orbitCoreSub">MEDIA CORE</span>
+                    </div>
+                </div>
+                <div class="orbit-coordinate coordinate-a"><b>13</b><span>PLATFORM SOURCES</span></div>
+                <div class="orbit-coordinate coordinate-b"><b id="coordTaskStatus">SSE</b><span id="coordTaskLabel">REAL-TIME EVENTS</span></div>
+                <div class="orbit-coordinate coordinate-c"><b id="coordAssetTotal">SQLite</b><span>UNIFIED REPOSITORY</span></div>
+            </div>
+
+            <!-- 真实 SQLite 数据库遥测卡片：取代原先静态经纬度装饰，点击直达对应工作区 -->
+            <div class="orbit-telemetry-strip" aria-label="本地数据库实时资产统计">
+                <a href="/console" class="orbit-telemetry-card">
+                    <strong id="orbitStatTasks">—</strong>
+                    <span>历史采集任务</span>
+                </a>
+                <a href="/data" class="orbit-telemetry-card highlight">
+                    <strong id="orbitStatContent">—</strong>
+                    <span>已入库内容 / 作品</span>
+                </a>
+                <a href="/data" class="orbit-telemetry-card emerald">
+                    <strong id="orbitStatComments">—</strong>
+                    <span>已入库评论 / 事件</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="orbit-capabilities" id="capabilities">
+        <header class="orbit-section-heading">
+            <div><span>CAPABILITY DECK</span><h2>一条从发现到归档的路径</h2></div>
+            <p>平台采集负责“找得到”，下载引擎负责“带回来”，数据资产负责“用得上”。</p>
+        </header>
+        <div class="orbit-capability-grid">
+            <a class="orbit-capability-card card-collect" href="/console">
+                <span class="orbit-card-index">01 / COLLECT</span>
+                <div class="orbit-card-icon"><i></i><i></i><i></i></div>
+                <div><h3>多平台内容采集</h3><p>搜索、主页、详情、评论、直播与创作者资料，在统一任务队列中持续运行。</p></div>
+                <footer><span>13 个平台工作台</span><b>进入采集 →</b></footer>
+            </a>
+            <a class="orbit-capability-card card-download" href="https://github.com/x-haose/hs-dlx/releases/latest"
+               target="_blank" rel="noopener noreferrer">
+                <span class="orbit-card-index">02 / DOWNLOAD</span>
+                <div class="download-signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                <div><h3>通用视频下载增强</h3><p>接入 hs-dlx 桌面能力入口，处理 HLS 点播、直播录制、网页流嗅探与断点续传。</p></div>
+                <div class="orbit-card-tags"><span>HLS</span><span>LIVE</span><span>RESUME</span></div>
+                <footer><span>本机桌面增强</span><b>获取 hs-dlx ↗</b></footer>
+            </a>
+            <a class="orbit-capability-card card-assets" href="/data">
+                <span class="orbit-card-index">03 / ORGANIZE</span>
+                <div class="asset-stack" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div><h3>数据与媒体资产</h3><p>内容、作者、评论和媒体附件统一索引，支持预览与 CSV / JSON 结构化导出。</p></div>
+                <footer><span>SQLite + JSONL</span><b>查看资产 →</b></footer>
+            </a>
+        </div>
+    </section>
+
+    <section class="orbit-platforms" id="platforms">
+        <header class="orbit-section-heading compact">
+            <div><span>SOURCE MATRIX</span><h2>选择你的信号源</h2></div>
+            <p>每个平台保留自己的采集能力与操作方式。</p>
+        </header>
+
+        <div class="orbit-platform-group">
+            <div class="orbit-platform-label"><span>CN / 08</span><b>国内内容网络</b></div>
+            <div class="orbit-platform-grid domestic-grid">
+                <a style="--platform:#ff3655" data-orbit-color="#ff3655" data-orbit-code="XHS LAB" data-orbit-sub="小红书 · 笔记 / 评论 / 创作者" href="/xhs"><i>小</i><span><b>小红书</b><small>笔记 · 评论 · 创作者</small></span><em>→</em></a>
+                <a style="--platform:#25f4ee" data-orbit-color="#25f4ee" data-orbit-code="DOUYIN" data-orbit-sub="抖音 · 视频 / 直播 / 互动" href="/douyin"><i>抖</i><span><b>抖音</b><small>视频 · 直播 · 互动</small></span><em>→</em></a>
+                <a style="--platform:#fa9d3b" data-orbit-color="#fa9d3b" data-orbit-code="CHANNELS" data-orbit-sub="微信视频号 · 作品 / 评论 / 无水印" href="/workspace/channels"><i>视</i><span><b>微信视频号</b><small>作品 · 评论 · 无水印</small></span><em>→</em></a>
+                <a style="--platform:#22b9f1" data-orbit-color="#22b9f1" data-orbit-code="BILIBILI" data-orbit-sub="哔哩哔哩 · 视频 / 热门 / 直播" href="/workspace/bilibili"><i>哔</i><span><b>哔哩哔哩</b><small>视频 · 热门 · 直播</small></span><em>→</em></a>
+                <a style="--platform:#ff5b22" data-orbit-color="#ff5b22" data-orbit-code="KUAISHOU" data-orbit-sub="快手 · 短视频 / 创作者" href="/workspace/kuaishou"><i>快</i><span><b>快手</b><small>短视频 · 创作者</small></span><em>→</em></a>
+                <a style="--platform:#ff6a2a" data-orbit-color="#ff6a2a" data-orbit-code="WEIBO" data-orbit-sub="微博 · 帖子 / 归档 / 媒体" href="/workspace/weibo"><i>微</i><span><b>微博</b><small>帖子 · 归档 · 媒体</small></span><em>→</em></a>
+                <a style="--platform:#4c8dff" data-orbit-color="#4c8dff" data-orbit-code="TIEBA" data-orbit-sub="百度贴吧 · 帖子 / 社区讨论" href="/workspace/tieba"><i>吧</i><span><b>百度贴吧</b><small>帖子 · 社区讨论</small></span><em>→</em></a>
+                <a style="--platform:#2f7cf6" data-orbit-color="#2f7cf6" data-orbit-code="ZHIHU" data-orbit-sub="知乎 · 问题 / 回答 / 评论" href="/workspace/zhihu"><i>知</i><span><b>知乎</b><small>问题 · 回答 · 评论</small></span><em>→</em></a>
+            </div>
+        </div>
+
+        <div class="orbit-platform-group">
+            <div class="orbit-platform-label"><span>GLOBAL / 05</span><b>全球内容网络</b></div>
+            <div class="orbit-platform-grid global-grid">
+                <a style="--platform:#fe2c55" data-orbit-color="#fe2c55" data-orbit-code="TIKTOK" data-orbit-sub="TikTok · 创作者 / 视频 / 评论" href="/tiktok"><i>Tk</i><span><b>TikTok</b><small>创作者 · 视频 · 评论</small></span><em>→</em></a>
+                <a style="--platform:#d946ef" data-orbit-color="#d946ef" data-orbit-code="INSTAGRAM" data-orbit-sub="Instagram · 主页 / 图片 / 视频" href="/ins"><i>In</i><span><b>Instagram</b><small>主页 · 图片 · 视频</small></span><em>→</em></a>
+                <a style="--platform:#ff3030" data-orbit-color="#ff3030" data-orbit-code="YOUTUBE" data-orbit-sub="YouTube · 频道 / 音视频合成" href="/youtube"><i>Yt</i><span><b>YouTube</b><small>频道 · 音视频合成</small></span><em>→</em></a>
+                <a style="--platform:#4b9bff" data-orbit-color="#4b9bff" data-orbit-code="FACEBOOK" data-orbit-sub="Facebook · Reel / 公开视频" href="/facebook"><i>Fb</i><span><b>Facebook</b><small>Reel · 公开视频</small></span><em>→</em></a>
+                <a style="--platform:#38bdf8" data-orbit-color="#38bdf8" data-orbit-code="X / TWITTER" data-orbit-sub="X · 采集 / 发帖 / Thread" href="/twitter"><i>𝕏</i><span><b>X / Twitter</b><small>采集 · 发帖 · Thread</small></span><em>→</em></a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="orbit-footer">
+        <div><span class="orbit-brand-mark small"><i></i></span><b>MEDIA ORBIT</b></div>
+        <p>采集公开信息时，请遵守所在地法律、平台条款与内容版权要求。</p>
+        <span>LOCAL CORE · FASTAPI</span>
+    </footer>
+</main>
+
+<script>
+(function () {
+    const form = document.getElementById('portalLauncher');
+    const input = document.getElementById('portalTarget');
+    const hint = document.getElementById('portalHint');
+    const coreTitle = document.getElementById('orbitCoreTitle');
+    const coreSub = document.getElementById('orbitCoreSub');
+    const routes = [
+        [/xiaohongshu\.com|xhslink\.com/i, ['/xhs', '小红书', '#ff3655', 'XHS LAB']],
+        [/douyin\.com/i, ['/douyin', '抖音', '#25f4ee', 'DOUYIN']],
+        [/channels\.weixin\.qq\.com|weixin\.qq\.com/i, ['/workspace/channels', '微信视频号', '#fa9d3b', 'CHANNELS']],
+        [/bilibili\.com|b23\.tv/i, ['/workspace/bilibili', '哔哩哔哩', '#22b9f1', 'BILIBILI']],
+        [/kuaishou\.com/i, ['/workspace/kuaishou', '快手', '#ff5b22', 'KUAISHOU']],
+        [/weibo\.com|weibo\.cn/i, ['/workspace/weibo', '微博', '#ff6a2a', 'WEIBO']],
+        [/tieba\.baidu\.com/i, ['/workspace/tieba', '百度贴吧', '#4c8dff', 'TIEBA']],
+        [/zhihu\.com/i, ['/workspace/zhihu', '知乎', '#2f7cf6', 'ZHIHU']],
+        [/tiktok\.com/i, ['/tiktok', 'TikTok', '#fe2c55', 'TIKTOK']],
+        [/instagram\.com/i, ['/ins', 'Instagram', '#d946ef', 'INSTAGRAM']],
+        [/youtube\.com|youtu\.be/i, ['/youtube', 'YouTube', '#ff3030', 'YOUTUBE']],
+        [/facebook\.com|fb\.watch/i, ['/facebook', 'Facebook', '#4b9bff', 'FACEBOOK']],
+        [/(?:twitter|x)\.com/i, ['/twitter', 'X / Twitter', '#38bdf8', 'X / TWITTER']],
+    ];
+
+    function setOrbitTheme(color, code, sub) {
+        document.body.style.setProperty('--orbit-signal', color || '#ffb33f');
+        document.body.style.setProperty('--accent', color || '#ffb33f');
+        if (coreTitle && code) coreTitle.textContent = code;
+        if (coreSub && sub) coreSub.textContent = sub;
+    }
+
+    document.querySelectorAll('[data-orbit-color]').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+            setOrbitTheme(el.dataset.orbitColor, el.dataset.orbitCode, el.dataset.orbitSub);
+        });
+    });
+
+    function destination(value) {
+        const match = routes.find(([pattern]) => pattern.test(value));
+        return match ? match[1] : ['/console', '统一采集中心', '#ffb33f', 'LIVE'];
+    }
+
+    input.addEventListener('input', function () {
+        const value = input.value.trim();
+        if (!value) {
+            hint.textContent = '系统会识别链接所属平台，并预填到对应工作台';
+            setOrbitTheme('#ffb33f', 'LIVE', 'MEDIA CORE');
+            return;
+        }
+        const [, label, color, code] = destination(value);
+        setOrbitTheme(color, code, label);
+        hint.textContent = /^https?:\/\//i.test(value)
+            ? `已识别：${label}，提交后将带着链接进入工作台`
+            : `关键词将交给${label}，你可以在工作台继续选择平台`;
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (!value) {
+            input.focus();
+            form.classList.add('is-empty');
+            setTimeout(() => form.classList.remove('is-empty'), 500);
+            return;
+        }
+        const [path] = destination(value);
+        window.location.href = `${path}?target=${encodeURIComponent(value)}`;
+    });
+
+    // 加载本地 SQLite 真实统计数据与任务状态
+    Promise.all([
+        fetch('/api/entities/stats').then(r => r.json()).catch(() => ({})),
+        fetch('/api/tasks').then(r => r.json()).catch(() => ({})),
+    ]).then(([statsRes, tasksRes]) => {
+        const stats = statsRes.stats || {};
+        const tasks = tasksRes.tasks || [];
+        const contentCount = Number(stats.content || 0);
+        const commentCount = Number(stats.comment || 0);
+        const totalAssets = contentCount + commentCount + Number(stats.creator || 0) + Number(stats.media || 0);
+        const running = tasks.filter(t => t.status === 'running' || t.status === 'pending').length;
+
+        const fmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n.toLocaleString();
+        const tEl = document.getElementById('orbitStatTasks');
+        const cEl = document.getElementById('orbitStatContent');
+        const mEl = document.getElementById('orbitStatComments');
+        const inEl = document.getElementById('heroInlineAssetCount');
+        const coordAsset = document.getElementById('coordAssetTotal');
+        const coordTask = document.getElementById('coordTaskStatus');
+        const coordTaskLbl = document.getElementById('coordTaskLabel');
+
+        if (tEl) tEl.textContent = fmt(tasks.length);
+        if (cEl) cEl.textContent = fmt(contentCount);
+        if (mEl) mEl.textContent = fmt(commentCount);
+        if (inEl) inEl.textContent = `${fmt(totalAssets)} 条`;
+        if (coordAsset) coordAsset.textContent = fmt(totalAssets);
+        if (coordTask && running > 0) {
+            coordTask.textContent = `${running} RUN`;
+            if (coordTaskLbl) coordTaskLbl.textContent = 'ACTIVE QUEUE';
+        }
+    });
+
+    // ================= LibreGet 风格：首页 yt-dlp 原地解析与多画质直连下载 =================
+    const directBtn = document.getElementById('portalDirectParseBtn');
+    const drawer = document.getElementById('universalDrawer');
+    const closeBtn = document.getElementById('uniCloseBtn');
+    const extractorBadge = document.getElementById('uniExtractorBadge');
+    const envBadge = document.getElementById('uniEnvBadge');
+    const thumbImg = document.getElementById('uniThumbImg');
+    const thumbPlaceholder = document.getElementById('uniThumbPlaceholder');
+    const durationTag = document.getElementById('uniDurationTag');
+    const mediaTitle = document.getElementById('uniMediaTitle');
+    const mediaSub = document.getElementById('uniMediaSub');
+    const qualityRow = document.getElementById('uniQualityRow');
+    const statusText = document.getElementById('uniStatusText');
+    const speedText = document.getElementById('uniSpeedText');
+    const progressBar = document.getElementById('uniProgressBar');
+    const startDlBtn = document.getElementById('uniStartDlBtn');
+    const saveFileLink = document.getElementById('uniSaveFileLink');
+    const viewAssetLink = document.getElementById('uniViewAssetLink');
+
+    let selectedQuality = 'best';
+    let currentProbedUrl = '';
+    let pollTimer = null;
+
+    function formatDuration(sec) {
+        const s = Number(sec || 0);
+        if (!s || s <= 0) return '';
+        const m = Math.floor(s / 60);
+        const r = Math.floor(s % 60);
+        const h = Math.floor(m / 60);
+        if (h > 0) return `${h}:${String(m % 60).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function bindQualityButtons() {
+        qualityRow.querySelectorAll('.uni-q-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedQuality = btn.dataset.quality || 'best';
+                qualityRow.querySelectorAll('.uni-q-pill').forEach(b => b.classList.toggle('active', b === btn));
+            });
+        });
+    }
+    bindQualityButtons();
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            drawer.hidden = true;
+        });
+    }
+
+    async function runDirectProbe() {
+        const value = input.value.trim();
+        if (!value || !/^https?:\/\//i.test(value)) {
+            input.focus();
+            form.classList.add('is-empty');
+            hint.textContent = '⚠️ 「⚡ 解析直下」需要粘贴 http:// 或 https:// 开头的媒体链接';
+            setTimeout(() => form.classList.remove('is-empty'), 500);
+            return;
+        }
+        currentProbedUrl = value;
+        drawer.hidden = false;
+        extractorBadge.textContent = '嗅探中...';
+        mediaTitle.textContent = '正在调用 yt-dlp 解析源站音视频流...';
+        mediaSub.textContent = value;
+        statusText.textContent = '● 正在提取可用清晰度、封面与音频轨...';
+        speedText.textContent = '';
+        progressBar.style.width = '12%';
+        saveFileLink.hidden = true;
+        viewAssetLink.hidden = true;
+        startDlBtn.disabled = false;
+        startDlBtn.textContent = '⬇ 立即直连下载';
+        thumbImg.hidden = true;
+        thumbPlaceholder.hidden = false;
+        durationTag.hidden = true;
+
+        try {
+            const res = await fetch('/api/universal/probe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: value, use_proxy: true }),
+            }).then(r => r.json());
+
+            progressBar.style.width = '0%';
+            const d = res.data || {};
+            if (!d.url) {
+                statusText.textContent = `⚠️ ${res.detail || res.msg || '解析失败'}`;
+                return;
+            }
+            extractorBadge.textContent = d.extractor || 'Universal';
+            const envParts = [];
+            envParts.push(d.has_ffmpeg ? 'FFmpeg 音画合成就绪' : '单流模式');
+            if (d.proxy_used) envParts.push(`代理 ${d.proxy_used.replace(/^https?:\/\//, '')}`);
+            if (d.cookie_attached) envParts.push('已挂载本机 Cookie');
+            envBadge.textContent = envParts.join(' · ');
+
+            mediaTitle.textContent = d.title || value;
+            mediaSub.textContent = d.uploader ? `UP主 / 作者: ${d.uploader} · ${d.webpage_url || value}` : (d.webpage_url || value);
+
+            if (d.thumbnail) {
+                thumbImg.src = d.thumbnail;
+                thumbImg.hidden = false;
+                thumbPlaceholder.hidden = true;
+                thumbImg.onerror = () => { thumbImg.hidden = true; thumbPlaceholder.hidden = false; };
+            }
+            const durText = formatDuration(d.duration);
+            if (durText) {
+                durationTag.textContent = durText;
+                durationTag.hidden = false;
+            }
+            if (Array.isArray(d.qualities) && d.qualities.length) {
+                qualityRow.innerHTML = d.qualities.map((q, idx) =>
+                    `<button type="button" class="uni-q-pill${idx === 0 ? ' active' : ''}" data-quality="${q.id}">${q.label}</button>`
+                ).join('');
+                selectedQuality = d.qualities[0].id;
+                bindQualityButtons();
+            }
+            statusText.textContent = res.code === 206
+                ? `⚡ ${res.msg}`
+                : '● 解析就绪 · 选择上方画质后点击「⬇ 立即直连下载」即可拉取并落盘';
+        } catch (err) {
+            progressBar.style.width = '0%';
+            statusText.textContent = `⚠️ 预解析请求异常（仍可直接点击右侧按钮尝试下载）: ${err.message || err}`;
+        }
+    }
+
+    if (directBtn) {
+        directBtn.addEventListener('click', runDirectProbe);
+    }
+
+    if (startDlBtn) {
+        startDlBtn.addEventListener('click', async () => {
+            const url = currentProbedUrl || input.value.trim();
+            if (!url || !/^https?:\/\//i.test(url)) return;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+
+            startDlBtn.disabled = true;
+            startDlBtn.textContent = '正在下载...';
+            saveFileLink.hidden = true;
+            viewAssetLink.hidden = true;
+            progressBar.style.width = '5%';
+            statusText.textContent = '🚀 正在启动 yt-dlp 下载线程...';
+            speedText.textContent = '';
+
+            try {
+                const res = await fetch('/api/universal/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, quality: selectedQuality, use_proxy: true }),
+                }).then(r => r.json());
+
+                if (res.code !== 200 || !res.job) {
+                    statusText.textContent = `❌ 启动失败: ${res.detail || res.msg || '未知错误'}`;
+                    startDlBtn.disabled = false;
+                    startDlBtn.textContent = '⬇ 重试下载';
+                    return;
+                }
+                const jobId = res.job.job_id;
+                pollTimer = setInterval(async () => {
+                    try {
+                        const stRes = await fetch(`/api/universal/status/${encodeURIComponent(jobId)}`).then(r => r.json());
+                        const j = stRes.job;
+                        if (!j) return;
+                        progressBar.style.width = `${Math.max(5, j.percent || 0)}%`;
+                        statusText.textContent = j.message || '下载中...';
+                        speedText.textContent = [j.speed_text, j.eta_text].filter(Boolean).join(' · ');
+                        if (j.title && mediaTitle.textContent.startsWith('http')) {
+                            mediaTitle.textContent = j.title;
+                        }
+                        if (j.status === 'completed') {
+                            clearInterval(pollTimer);
+                            pollTimer = null;
+                            progressBar.style.width = '100%';
+                            statusText.textContent = `✅ ${j.message}（已自动入库数据资产）`;
+                            speedText.textContent = '100%';
+                            startDlBtn.disabled = false;
+                            startDlBtn.textContent = '⬇ 重新下载';
+                            if (j.download_url) {
+                                saveFileLink.href = j.download_url;
+                                saveFileLink.hidden = false;
+                            }
+                            viewAssetLink.hidden = false;
+                        } else if (j.status === 'failed') {
+                            clearInterval(pollTimer);
+                            pollTimer = null;
+                            startDlBtn.disabled = false;
+                            startDlBtn.textContent = '⬇ 重试下载';
+                        }
+                    } catch (_) {}
+                }, 700);
+            } catch (err) {
+                statusText.textContent = `❌ 下载请求异常: ${err.message || err}`;
+                startDlBtn.disabled = false;
+                startDlBtn.textContent = '⬇ 重试下载';
+            }
+        });
+    }
+})();
+</script>
+</body>
+</html>

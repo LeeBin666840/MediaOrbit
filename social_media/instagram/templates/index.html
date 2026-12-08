@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram 批量抓图助手</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background-color: #f0f2f5; color: #333; margin: 0; padding: 30px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; color: #1a1a1a; font-size: 24px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .instruction { background-color: #e6f7ff; border-left: 4px solid #1890ff; padding: 12px 15px; margin-bottom: 20px; border-radius: 4px; font-size: 14px; color: #555; }
+
+        textarea { width: 100%; height: 120px; padding: 15px; border: 1px solid #d9d9d9; border-radius: 8px; resize: vertical; box-sizing: border-box; font-family: monospace; font-size: 14px; margin-bottom: 15px; }
+
+        button { padding: 10px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; margin-right: 10px; }
+        .btn-primary { background-color: #1890ff; color: white; }
+        .btn-primary:hover { background-color: #40a9ff; }
+        .btn-primary:disabled { background-color: #bae0ff; cursor: not-allowed; }
+        .btn-default { background-color: #f5f5f5; color: #333; border: 1px solid #d9d9d9;}
+
+        .task-board { margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #f0f0f0; }
+        th { background-color: #fafafa; font-weight: 600; color: #555; }
+
+        .tag { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .tag-pending { background: #f5f5f5; color: #595959; border: 1px solid #d9d9d9; }
+        .tag-running { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+        .tag-success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+        .tag-error { background: #fff2f0; color: #f5222d; border: 1px solid #ffa39e; }
+
+        .action-link { color: #1890ff; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .action-link:hover { text-decoration: underline; }
+
+        .console-container { margin-top: 30px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
+        .console-header { background: #333; color: #fff; padding: 8px 15px; font-size: 13px; font-weight: bold; }
+        #log-window { background: #1e1e1e; color: #00ff00; height: 350px; overflow-y: auto; padding: 15px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+        .log-error { color: #ff5555; }
+        .log-warn { color: #ffb86c; }
+        .log-info { color: #8be9fd; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📷 INS 批量抓图助手</h1>
+
+    <div class="instruction">
+        <strong>使用说明：</strong>请在下方粘贴需要抓取的主页链接（每行一个）。<br>
+        <span style="color:#d9363e; font-size:12px;">注：点击“下载到本地”时，系统需要时间打包文件，请耐心等待几秒钟至下载框弹出。若中途失败，也可提取已抓取的图片。</span>
+    </div>
+
+    <textarea id="urls" placeholder="https://www.instagram.com/mvagustamotor/"></textarea>
+
+    <div>
+        <button id="startBtn" class="btn-primary" onclick="startTask()">开始批量抓取</button>
+        <button class="btn-default" onclick="document.getElementById('urls').value=''">清空输入</button>
+    </div>
+
+    <div class="task-board">
+        <h3>任务看板 <span id="global-status" style="font-size: 14px; color: #1890ff; font-weight: normal; margin-left: 10px;">🟢 服务器已连接</span></h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>目标账号</th>
+                    <th>当前状态</th>
+                    <th>提示信息</th>
+                    <th>已抓取</th>
+                    <th>结果操作</th>
+                </tr>
+            </thead>
+            <tbody id="task-tbody">
+                <tr><td colspan="5" style="text-align: center; color: #999;">暂无任务</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="console-container">
+        <div class="console-header">实时抓取日志 (后台监控)</div>
+        <div id="log-window">等待任务启动...</div>
+    </div>
+</div>
+
+<script>
+    let taskMap = {}; // URL -> rowId
+
+    async function startTask() {
+        const rawText = document.getElementById('urls').value;
+        const urlsList = rawText.split('\n').map(u => u.trim()).filter(u => u.length > 0);
+
+        if (urlsList.length === 0) { alert("请输入有效链接！"); return; }
+
+        // 锁定按钮并更新全局状态
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('global-status').innerText = "正在运行中...";
+        document.getElementById('global-status').style.color = "#1890ff";
+
+        const tbody = document.getElementById('task-tbody');
+        tbody.innerHTML = '';
+        taskMap = {};
+
+        urlsList.forEach((url, index) => {
+            // 提取显示用的名称
+            let displayUsername = url.split("instagram.com/").pop().replace(/\//g, "").split("?")[0] || "Unknown";
+            let rowId = "row-" + index;
+
+            taskMap[url] = rowId;
+
+            let tr = document.createElement('tr');
+            tr.id = rowId;
+            tr.innerHTML = `
+                <td><strong>${displayUsername}</strong></td>
+                <td class="status-cell"><span class="tag tag-pending">排队中</span></td>
+                <td class="msg-cell" style="color:#888; font-size:13px;">等待执行</td>
+                <td class="count-cell">-</td>
+                <td class="action-cell">-</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('log-window').innerHTML = '';
+
+        try {
+            await fetch('/api/start_task', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ urls: urlsList })
+            });
+        } catch (err) {
+            alert("请求发送失败，请确保后台服务已启动！");
+            document.getElementById('startBtn').disabled = false;
+        }
+    }
+
+    // 建立与后端的 SSE 连接
+    const eventSource = new EventSource('/api/stream_events');
+
+    eventSource.onmessage = function(event) {
+        const parsed = JSON.parse(event.data);
+
+        // ================= 1. 处理状态更新 =================
+        if (parsed.type === "status") {
+            const data = parsed.data;
+
+            // 检查是否所有任务都已完成
+            if (data.url === "ALL" && data.status === "finished") {
+                document.getElementById('global-status').innerText = "✅ 所有任务执行完毕！";
+                document.getElementById('startBtn').disabled = false;
+                return;
+            }
+
+            let rowId = taskMap[data.url];
+            if (!rowId) return;
+
+            let tr = document.getElementById(rowId);
+            if (!tr) return;
+
+            // 更新状态标签
+            let statusHtml = "";
+            if (data.status === "running") statusHtml = '<span class="tag tag-running">抓取中...</span>';
+            else if (data.status === "success") statusHtml = '<span class="tag tag-success">完全成功</span>';
+            else if (data.status === "error") statusHtml = '<span class="tag tag-error">已中断</span>';
+            else statusHtml = '<span class="tag tag-pending">排队中</span>';
+
+            tr.querySelector('.status-cell').innerHTML = statusHtml;
+            tr.querySelector('.msg-cell').innerText = data.message;
+
+            // 【核心逻辑】：无论是成功(success)还是中断(error)，只要有抓到图，就提供下载按钮
+            if (data.status === "success" || data.status === "error") {
+                tr.querySelector('.count-cell').innerText = data.count + " 张";
+
+                let uname = data.url.split("instagram.com/").pop().replace(/\//g, "").split("?")[0];
+
+                if (data.count > 0) {
+                    tr.querySelector('.action-cell').innerHTML = `
+                        <a href="/outputs/${uname}/" target="_blank" class="action-link" style="margin-right:15px;" title="在浏览器中直接查看图片目录">🔍 预览</a>
+                        <a href="/api/download/${uname}" class="action-link" style="color:#52c41a; font-weight:bold;" title="打包所有已有图片">📥 提取已有文件</a>
+                    `;
+                } else {
+                    tr.querySelector('.action-cell').innerHTML = '<span style="color:#999;font-size:13px;">无数据可提取</span>';
+                }
+            }
+        }
+        // ================= 2. 处理滚动日志 =================
+        else if (parsed.type === "log") {
+            const logWindow = document.getElementById('log-window');
+            let msg = parsed.data.msg;
+            let colorClass = "";
+
+            // 日志染色
+            if (msg.includes("ERROR") || msg.includes("失败") || msg.includes("异常")) colorClass = "log-error";
+            else if (msg.includes("WARNING") || msg.includes("⚠️") || msg.includes("丢弃")) colorClass = "log-warn";
+            else if (msg.includes("INFO") || msg.includes("成功") || msg.includes("已保存")) colorClass = "log-info";
+
+            const span = document.createElement("span");
+            span.className = colorClass;
+            span.textContent = msg + "\n";
+
+            logWindow.appendChild(span);
+            // 确保最新的日志始终可见
+            logWindow.scrollTop = logWindow.scrollHeight;
+        }
+    };
+
+    // ================= 3. 错误与断线处理 =================
+    eventSource.onerror = function() {
+        const statusSpan = document.getElementById('global-status');
+        statusSpan.innerText = "❌ 与后台断开连接 (请检查后台黑框是否被关闭)";
+        statusSpan.style.color = "red";
+        document.getElementById('startBtn').disabled = false;
+
+        // 将所有还在 running 的任务强行标记为中断
+        document.querySelectorAll('.tag-running').forEach(el => {
+            el.className = "tag tag-error";
+            el.innerText = "已断联";
+            el.parentElement.nextElementSibling.innerText = "与后台通信中断";
+        });
+    };
+</script>
+
+</body>
+</html>

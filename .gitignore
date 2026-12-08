@@ -1,0 +1,113 @@
+### IntelliJ IDEA / PyCharm / VS Code ###
+.idea/
+*.iml
+.vscode/
+
+### Python ###
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+### Node / Local Tooling ###
+node_modules/
+.claude/
+.claude
+
+### Large Local Binaries ###
+ffmpeg-master-latest-win64-gpl/
+ffmpeg-*/
+
+### Secrets & Local Environment ###
+.env
+.env.local
+.env.*.local
+**/cookie.txt
+**/cookies.txt
+**/cookies.json
+
+### OS & Temp Files ###
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.bak
+*.tmp
+*.swp
+
+### Data & Media ###
+# 浏览器登录态、抓取结果和生成媒体只保留在本机
+# 统一输出目录为 output/（含 output/.browser_data/）；下列旧路径继续忽略，防止误提交。
+douyin_standalone_data/
+tiktok_standalone_data/
+facebook_standalone_data/
+generated_videos/
+Video/
+data/
+social_media/tiktok/data/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# 忽略所有图片、视频、音频常见格式
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.svg
+*.bmp
+*.ico
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.flv
+*.wmv
+*.mp3
+*.wav
+*.aac
+
+# 忽略表格、JSON、CSV、JSONL 等数据文件
+*.csv
+*.json
+*.jsonl
+*.xlsx
+*.xls
+
+### Project Output, Legacy Artifacts & Cache ###
+# output 包含下载媒体、生成视频、JSONL 索引、SQLite 数据库和浏览器登录资料，禁止提交。
+output/
+a_bogus/cookie.txt
+a_bogus/*.xlsx
+a_bogus/评论数据/
+a_bogus/**/vmp_log.txt
+a_bogus/js1.0.1.19_fix.01/vmp_log.txt
+tiktok_output/
+xhs_browser_data/
+social_media/xiaohongshu/xhs_browser_data/
+image/
+
+### Archives ###
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+
+### Templates (if they contain temp/generated files) ###
+social_media/xiaohongshu/templates/*
+
+# Required compatibility UI source template
+!social_media/xiaohongshu/templates/index_xhs.html

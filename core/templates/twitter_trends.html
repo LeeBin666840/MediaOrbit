@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X 热榜 · Social Media Studio</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/twitter_trends.css?v={{ asset_version }}">
+    <script src="/static/universe.js?v={{ asset_version }}" defer></script>
+    <script src="/static/twitter_trends.js?v={{ asset_version }}" defer></script>
+</head>
+<body class="workspace-page workspace-twitter trends-page">
+<canvas id="universe"></canvas>
+{% include "partials/waves.html" %}
+{% include "partials/header.html" %}
+<div class="page-wrapper">
+<main class="content-wrap">
+    <section class="workspace-hero">
+        <div class="workspace-hero-icon">𝕏</div>
+        <div class="workspace-hero-copy">
+            <div class="workspace-eyebrow">EXPLORE / TRENDING</div>
+            <h1>X 热榜观察台</h1>
+            <p>按国家查询地区热榜，或读取账号当前 Trending。每次刷新保存一份地区独立快照。</p>
+            <div class="workspace-meta"><span>国家地区切换</span><span>响应位置核对</span><span>CSV / JSON 导出</span></div>
+        </div>
+    </section>
+    <nav class="trends-links" aria-label="相关页面">
+        <a href="/twitter">← X 内容采集 / 发布</a>
+        <a href="https://x.com/explore/tabs/trending" target="_blank" rel="noopener noreferrer">打开 X 原榜 ↗</a>
+    </nav>
+    <section class="panel trends-controls" aria-labelledby="controls-title">
+        <div class="trends-section-heading"><div><h2 id="controls-title">获取当前榜单</h2><p>打开页面仅展示本机上次快照；点击刷新才会请求 X。</p></div><span class="trends-tag">只读采集</span></div>
+        <div class="trends-control-row">
+            <label for="trendsRegion">榜单地区 <small>不修改账号设置</small>
+                <select id="trendsRegion" disabled><option value="">账号当前榜（地区未核实）</option></select>
+            </label>
+            <button id="trendsRefresh" class="trends-primary" type="button">刷新 X 热榜 ↗</button>
+        </div>
+        <p class="trends-note">选择 JP、US 等地区后，实际按该国家 WOEID 请求，校验响应位置；不会修改账号设置。账号当前榜沿用原网页请求。缺失的帖子数量不估算。</p>
+        <p id="trendsRegionAvailability" class="trends-note" aria-live="polite">业务地区按截图优先级 #1～#20 排列；不支持的地区保留但不可选择。优先级不是热点排名。</p>
+        <p id="trendsStatus" class="trends-status" role="status" aria-live="polite">正在读取本机快照…</p>
+        <p id="trendsError" class="trends-error" role="alert" hidden></p>
+    </section>
+    <section id="trendsSnapshot" hidden>
+        <div class="trends-summary">
+            <article><span>自然话题</span><strong id="trendsCount">—</strong></article>
+            <article><span>推广条目</span><strong id="trendsPromotedCount">—</strong></article>
+            <article><span>采集时间 · 北京时间</span><strong class="trends-time" id="trendsTime">—</strong></article>
+            <article><span>读取状态</span><strong class="trends-time" id="trendsComplete">—</strong></article>
+        </div>
+        <section class="panel">
+            <div class="trends-section-heading">
+                <div><h2>自然热榜</h2><p id="trendsRegionDisplay"></p></div>
+                <div class="trends-exports"><a id="trendsCsv" class="trends-secondary">导出 CSV</a><a id="trendsJson" class="trends-secondary">导出 JSON</a></div>
+            </div>
+            <p id="trendsWarning" class="trends-warning" hidden></p>
+            <div class="trends-filters">
+                <label for="trendsSearch">搜索话题<input id="trendsSearch" type="search" placeholder="输入关键词或关联话题"></label>
+                <label for="trendsCategory">分类<select id="trendsCategory"><option value="">全部分类</option></select></label>
+                <span id="trendsVisible" class="muted"></span>
+            </div>
+            <div class="trends-table-wrap">
+                <table class="trends-table"><thead><tr><th scope="col">排名</th><th scope="col">话题 / 关联话题</th><th scope="col">分类</th><th scope="col">帖子数量</th><th scope="col">查看</th></tr></thead><tbody id="trendsRows"></tbody></table>
+            </div>
+            <p id="trendsNoMatch" class="trends-empty" hidden>没有匹配的话题，试试其他关键词或分类。</p>
+            <p id="trendsSourceNote" class="trends-note">筛选不改变榜单顺序。地区榜按接口返回顺序编号，数量缺失时不估算。</p>
+        </section>
+        <section class="panel" id="trendsPromotedPanel" hidden>
+            <div class="trends-section-heading"><div><h2>推广内容</h2><p>这些是广告展示位，不属于自然热榜，不参与排名。</p></div><span class="trends-tag">PROMOTED</span></div>
+            <div id="trendsPromotedRows"></div>
+        </section>
+        <p class="trends-note">快照保存在 output/state/twitter_trends；登录配置保存在 output/.browser_data。两者均不通过静态文件地址公开，也不参与仓库提交。</p>
+    </section>
+    <section id="trendsEmpty" class="panel trends-empty" hidden><h2>该地区还没有榜单快照</h2><p>点击“刷新 X 热榜”获取所选地区，不会混用其他地区的快照。登录态沿用本机 X 配置。</p></section>
+</main>
+</div>
+</body>
+</html>

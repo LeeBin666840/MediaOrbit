@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title | default('自媒体素材采集控制台') }}</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v4">
+    <script src="/static/universe.js?v={{ asset_version }}_v4" defer></script>
+</head>
+<body class="workspace-page workspace-{{ page_platform if page_platform else 'all' }}"
+      data-locked-platform="{{ page_platform | default('') }}">
+<canvas id="universe"></canvas>
+
+{% include "partials/waves.html" %}
+
+{% include "partials/header.html" %}
+
+<div class="page-wrapper">
+    <main class="content-wrap">
+        <div class="workspace-hero">
+            <div class="workspace-hero-main">
+                <div class="workspace-hero-icon" id="heroIconBox">{{ page_icon | default('◎') }}</div>
+                <div class="workspace-hero-copy">
+                    <div class="workspace-eyebrow" id="heroEyebrowText">{{ page_eyebrow | default('SOCIAL MEDIA OPERATIONS') }}</div>
+                    <h1 id="heroTitleText">{{ page_title | default('统一采集中心') }}</h1>
+                    <p id="heroSubtitleText">{{ page_subtitle | default('多平台采集、实时任务与数据资产统一管理') }}</p>
+                    <div class="workspace-meta" id="heroMetaChips">
+                        {% for feature in page_features | default([]) %}<span>{{ feature }}</span>{% endfor %}
+                    </div>
+                </div>
+            </div>
+            <aside class="workspace-hero-telemetry" aria-label="平台运行状态概览">
+                <div class="telemetry-item">
+                    <span class="telemetry-label">登录态 / 凭据</span>
+                    <strong class="telemetry-value"><i class="telemetry-dot"></i><span id="heroTelemetryLogin">浏览器登录态</span></strong>
+                    <small class="telemetry-sub" id="heroTelemetryCredPath">.browser_data / .env</small>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">驱动引擎</span>
+                    <strong class="telemetry-value" id="heroTelemetryEngine">DrissionPage</strong>
+                    <small class="telemetry-sub" id="heroTelemetryCap">按需懒加载</small>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-label">任务与资产</span>
+                    <strong class="telemetry-value" id="heroTelemetryQueue">同平台串行</strong>
+                    <small class="telemetry-sub" id="heroTelemetryStats">跨平台并行调度</small>
+                </div>
+            </aside>
+        </div>
+
+        <div class="tab-nav">
+            <button class="tab-btn active" data-tab="crawl" onclick="switchTab('crawl')">采集</button>
+            {% if not page_platform or page_platform == 'twitter' %}
+            <button class="tab-btn" id="tab-publish-btn" data-tab="publish" onclick="switchTab('publish')" {% if not page_platform %}style="display:none;"{% endif %}>发布 / Thread</button>
+            {% endif %}
+            <button class="tab-btn" id="tab-data-btn" data-tab="data" onclick="switchTab('data')">🗂 数据资产</button>
+            <button class="tab-btn" id="tab-health-btn" data-tab="health" onclick="switchTab('health')">🛡️ 账号健康与补登</button>
+            <button class="tab-btn" id="tab-ops-btn" data-tab="ops" onclick="switchTab('ops')">🌐 代理测速与保活</button>
+
+        </div>
+
+        <!-- ================= 采集 Tab ================= -->
+        <div class="tab-panel active" id="tab-crawl">
+            <div class="crawl-workbench-grid">
+                <div class="crawl-config-col">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>① 信号源与参数配置</h2>
+                            <span class="mac-panel-status" id="activePlatformPill">READY</span>
+                        </div>
+                        {% if page_notice %}
+                        <div class="instruction"><strong>平台提示：</strong>{{ page_notice }}</div>
+                        {% endif %}
+                <div class="choice-section" id="platformChoiceSection" {% if page_platform %}style="display:none;"{% endif %}>
+                    <label class="section-label">选择平台</label>
+                    <select id="platform" hidden></select>
+                    <div id="platformButtons" class="platform-choice-groups"></div>
+                </div>
+                <div class="choice-section" id="modeGroupField" style="display:none;">
+                    <label class="section-label">功能类别</label>
+                    <select id="modeGroup" hidden>
+                        <option value="collect">数据采集</option>
+                        <option value="account">账号操作</option>
+                    </select>
+                    <div id="modeGroupButtons" class="choice-buttons"></div>
+                </div>
+                <div class="choice-section">
+                    <label class="section-label">具体功能</label>
+                    <select id="crawlMode" hidden></select>
+                    <div id="modeButtons" class="choice-buttons"></div>
+                </div>
+                <div style="margin-top:14px;">
+                    <div class="input-label-row">
+                        <label class="section-label" id="inputLabel" for="keywords" style="margin-bottom:0;">输入内容（每行一个）</label>
+                        <span class="input-counter-badge" id="inputCountBadge">0 项目标</span>
+                    </div>
+                    <textarea id="keywords" rows="4" placeholder="春夏穿搭&#10;极简桌面&#10;插画风壁纸"></textarea>
+                    <div id="inputNormalizerPreview" class="normalizer-preview" hidden></div>
+                    <div id="capabilityHint" class="muted" style="margin-top:8px;"></div>
+                </div>
+                <div class="param-cards-grid">
+                    <div class="param-subcard">
+                        <label for="loginType">登录方式</label>
+                        <select id="loginType"></select>
+                    </div>
+                    <div class="param-subcard">
+                        <label for="maxItems" id="maxItemsLabel">每项最大数量</label>
+                        <input type="number" id="maxItems" value="30" min="1" max="1000" class="num-input">
+                    </div>
+                    <div class="param-subcard" id="liveSecondsField" style="display:none;">
+                        <label for="liveSeconds">直播监听秒数</label>
+                        <input type="number" id="liveSeconds" value="30" min="5" max="3600" class="num-input">
+                    </div>
+                    <div class="param-subcard comment-checks-card" id="commentOptionsRow">
+                        <label><input type="checkbox" id="includeComments"> 采集一级评论</label>
+                        <label><input type="checkbox" id="includeSubComments"> 展开二级评论</label>
+                    </div>
+                </div>
+                <div id="xhsCookieHint" class="muted" style="display:none; margin-top:8px;">
+                    小红书 Cookie 登录：先在已登录的网页复制请求头 Cookie，将其保存为本机
+                    output/.browser_data/xiaohongshu/cookie.txt（单行），或设置 XHS_COOKIE / XHS_COOKIE_FILE。
+                    Cookie 不通过页面上传；如出现验证码，仍需在浏览器中手动完成。
+                </div>
+                <div id="twitterCookieHint" class="muted" style="display:none; margin-top:8px;">
+                    X Cookie 登录：从已登录的 x.com 请求头复制完整 Cookie，保存为本机
+                    output/.browser_data/twitter/cookie.txt（单行），至少包含 auth_token 与 ct0。
+                    Cookie 不通过页面上传；接口变更时系统会自动刷新本地 GraphQL 注册表。
+                </div>
+                <div id="tiktokApiPanel" class="platform-options-panel" style="display:none;">
+                    <p class="muted">API 从本机 TIKTOK_COOKIE / TIKTOK_COOKIE_FILE 读取凭据，不上传 Cookie，不启动浏览器。只登记视频直链，不下载文件；二级回复仅完整会话模式可用。</p>
+                    <div class="field-row">
+                        <div class="field"><label for="tiktokPageSize">每页请求条数</label><input id="tiktokPageSize" type="number" min="1" max="35" value="20"></div>
+                        <div class="field"><label for="tiktokMaxPages">每条分页链最多页数</label><input id="tiktokMaxPages" type="number" min="1" max="100" value="20"></div>
+                        <div class="field"><label for="tiktokMaxComments">主页模式：每部作品评论上限</label><input id="tiktokMaxComments" type="number" min="1" max="1000" value="20"></div>
+                    </div>
+                </div>
+                <div id="weiboOptionsPanel" class="platform-options-panel" style="display:none;">
+                    <div class="platform-options-title">
+                        <div><strong>微博采集范围</strong><span>适配当前移动端接口；媒体统一进入 output 目录</span></div>
+                    </div>
+                    <div class="platform-options-grid">
+                        <div class="field" id="weiboSearchTypeField">
+                            <label for="weiboSearchType">搜索类型</label>
+                            <select id="weiboSearchType">
+                                <option value="default">综合</option>
+                                <option value="real_time">实时</option>
+                                <option value="popular">热门</option>
+                                <option value="video">视频</option>
+                            </select>
+                        </div>
+                        <div class="field weibo-archive-field">
+                            <label for="weiboStartDate">开始日期</label>
+                            <input type="date" id="weiboStartDate">
+                        </div>
+                        <div class="field weibo-archive-field">
+                            <label for="weiboEndDate">结束日期</label>
+                            <input type="date" id="weiboEndDate">
+                        </div>
+                    </div>
+                    <div class="platform-options-checks">
+                        <label class="weibo-archive-field"><input type="checkbox" id="weiboOnlyOriginal"> 只采集原创微博</label>
+                        <label><input type="checkbox" id="weiboDownloadImages"> 下载原图</label>
+                        <label><input type="checkbox" id="weiboDownloadVideos"> 下载视频与 Live Photo</label>
+                        <label><input type="checkbox" id="weiboRetweetMedia" checked> 记录转发微博媒体</label>
+                    </div>
+                    <div class="muted platform-options-note" id="weiboOptionsHint"></div>
+                </div>
+                <div id="actionPanel" class="panel" style="display:none; margin:14px 0 0; padding:14px; border-color:rgba(255,91,100,.35);">
+                    <div id="actionTextField">
+                        <label class="section-label" id="actionTextLabel" for="actionText">发送内容</label>
+                        <textarea id="actionText" rows="3" maxlength="200" placeholder="请输入要发送的内容"></textarea>
+                        <div class="muted" id="actionTextHint" style="margin-top:6px;"></div>
+                    </div>
+                    <label style="display:flex; align-items:flex-start; gap:8px; margin-top:12px; color:#ff9aa0;">
+                        <input type="checkbox" id="confirmWrite" style="margin-top:3px;">
+                        <span id="confirmWriteLabel">我确认使用当前抖音登录账号执行一次操作；该操作会真实影响外部账号。</span>
+                    </label>
+                    <div class="muted" style="margin-top:8px;">每次仅允许一个目标，不支持批量执行；发送正文只保留在当前进程内，任务记录不会保存明文。</div>
+                </div>
+                <div class="actions-row crawl-submit-bar">
+                    <button id="startBtn" class="primary-btn">🚀 开始采集任务</button>
+                    <button id="downloadBtn" class="ghost-btn" disabled>📦 下载本次任务 ZIP</button>
+                </div>
+                    </div>
+                </div>
+
+                <div class="crawl-monitor-col">
+                    <div class="panel task-board-panel">
+                        <div class="panel-header">
+                            <h2>② 任务看板</h2>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                {% if page_platform %}
+                                <button type="button" class="console-filter-btn active" id="taskScopeToggleBtn" onclick="toggleTaskBoardScope()" title="切换仅看当前平台或全部平台历史任务">仅看本平台</button>
+                                {% endif %}
+                                <span class="mac-panel-status" id="taskBoardSummary">等待提交任务</span>
+                            </div>
+                        </div>
+                        <div class="table-wrap task-board-table-wrap">
+                            <table class="task-board-table">
+                                <colgroup>
+                                    <col class="col-kw">
+                                    <col class="col-status">
+                                    <col class="col-count">
+                                    <col class="col-msg">
+                                    <col class="col-action">
+                                </colgroup>
+                                <thead><tr><th>关键词 / 目标</th><th>状态</th><th>已抓</th><th>提示</th><th>操作</th></tr></thead>
+                                <tbody id="taskBoard"><tr><td colspan="5" class="empty-cell">尚未提交任务</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="console-container">
+                        <div class="console-header">
+                            <span>实时日志</span>
+                            <div class="console-controls">
+                                <button type="button" class="console-filter-btn active" data-log-filter="all" onclick="setLogFilter('all')">全部</button>
+                                <button type="button" class="console-filter-btn" data-log-filter="warn" onclick="setLogFilter('warn')">告警/错误</button>
+                                <button type="button" class="console-filter-btn active" id="logAutoScrollBtn" onclick="toggleLogAutoScroll()">自动滚屏</button>
+                                <button type="button" class="console-filter-btn" onclick="clearLogWindow()">清屏</button>
+                            </div>
+                        </div>
+                        <div id="log-window"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if not page_platform or page_platform == 'twitter' %}
+        {% include "partials/twitter_publish.html" %}
+        {% endif %}
+
+        <!-- ================= 数据展示 Tab ================= -->
+        <div class="tab-panel" id="tab-data">
+            <div class="data-stats-strip" id="dataStatsStrip">
+                <button type="button" class="data-stat-card active" data-dataset="content" onclick="selectDatasetStat('content')">
+                    <span class="data-stat-label">CONTENT · 内容</span>
+                    <strong class="data-stat-num" id="statCountContent">—</strong>
+                </button>
+                <button type="button" class="data-stat-card" data-dataset="comment" onclick="selectDatasetStat('comment')">
+                    <span class="data-stat-label">COMMENTS · 评论 / 事件</span>
+                    <strong class="data-stat-num" id="statCountComment">—</strong>
+                </button>
+                <button type="button" class="data-stat-card" data-dataset="creator" onclick="selectDatasetStat('creator')">
+                    <span class="data-stat-label">CREATORS · 作者</span>
+                    <strong class="data-stat-num" id="statCountCreator">—</strong>
+                </button>
+                <button type="button" class="data-stat-card" data-dataset="media" onclick="selectDatasetStat('media')">
+                    <span class="data-stat-label">MEDIA · 媒体附件</span>
+                    <strong class="data-stat-num" id="statCountMedia">—</strong>
+                </button>
+            </div>
+
+            <div class="panel">
+                <div class="filter-bar">
+                    <div class="field">
+                        <label for="dataDataset">数据类型</label>
+                        <select id="dataDataset">
+                            <option value="content">内容</option>
+                            <option value="comment">评论 / 子评论</option>
+                            <option value="creator">作者</option>
+                            <option value="media">媒体附件</option>
+                            <option value="downloads">旧版下载索引</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="dataPlatform">来源平台</label>
+                        <select id="dataPlatform"></select>
+                    </div>
+                    <div class="field">
+                        <label for="dataTask">任务 ID</label>
+                        <select id="dataTask"></select>
+                    </div>
+                    <div class="field">
+                        <label for="dataKeyword">关键词筛选</label>
+                        <input type="text" id="dataKeyword" placeholder="模糊匹配" style="width:160px;">
+                    </div>
+                    <div class="field">
+                        <label for="dataPageSize">每页</label>
+                        <select id="dataPageSize" style="width:90px;">
+                            <option>10</option><option selected>20</option><option>50</option><option>100</option>
+                        </select>
+                    </div>
+                    <div class="actions-row" style="margin-top:0; margin-left:auto;">
+                        <div class="view-mode-switch" role="group" aria-label="视图模式">
+                            <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')">🖼️ 画廊卡片</button>
+                            <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')">📋 结构化表</button>
+                        </div>
+                        <button class="success-btn small" onclick="exportData('csv')">导出 CSV</button>
+                        <button class="success-btn small" onclick="exportData('json')">导出 JSON</button>
+                        <button class="ghost-btn small" onclick="loadData(1)">刷新</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div id="dataGalleryWrap" class="data-gallery-grid"></div>
+                <div id="dataTableWrap" class="table-wrap" style="display:none;">
+                    <table>
+                        <thead id="dataHead"></thead>
+                        <tbody id="dataBody"><tr><td class="empty-cell">无数据</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span id="dataInfo" class="muted"></span>
+                    <div class="pager">
+                        <button class="ghost-btn small" onclick="changePage(-1)">上一页</button>
+                        <span id="pageInfo" class="muted"></span>
+                        <button class="ghost-btn small" onclick="changePage(1)">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ================= 账号健康与一键补登 Tab ================= -->
+        <div class="tab-panel" id="tab-health">
+            <div class="panel" id="health-matrix">
+                <div class="panel-header" style="flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h2 style="margin:0 0 4px;">🛡️ 全平台账号登录态健康矩阵与一键补登</h2>
+                        <div class="muted" id="wsHealthSummaryText">正在巡检本地 .env、cookie.txt 与 Chromium 持久化登录态...</div>
+                    </div>
+                    <div class="ch-filter-bar" id="wsHealthFilterBar">
+                        <button type="button" class="ch-filter-pill active" data-filter="all">全部 (13)</button>
+                        <button type="button" class="ch-filter-pill" data-filter="healthy">✅ 在线</button>
+                        <button type="button" class="ch-filter-pill" data-filter="warning">⚠️ 预警 / 公开态</button>
+                        <button type="button" class="ch-filter-pill" data-filter="expired">❌ 已过期</button>
+                        <button type="button" class="ch-filter-pill" data-filter="cn">🇨🇳 国内</button>
+                        <button type="button" class="ch-filter-pill" data-filter="global">🌍 海外</button>
+                    </div>
+                </div>
+                <div class="ch-health-grid" id="wsHealthGrid">
+                    <div class="muted" style="padding:16px 0;">正在扫描 12 个平台的 Cookie 与浏览器持久化登录态...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 海外代理测速与后台会话保活 Tab ================= -->
+        <div class="tab-panel" id="tab-ops">
+            <div class="ch-ops-grid">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 style="margin:0 0 4px;">🌐 海外代理连通性一键测速</h2>
+                            <div class="muted">并发探测代理出口 IP 与 5 大海外社媒 + B 站直连基准的 TLS 延迟</div>
+                        </div>
+                        <button type="button" class="ch-ws-btn primary" id="runProxyProbeBtn">🚀 一键全节点测速</button>
+                    </div>
+                    <div class="ch-proxy-summary">
+                        <span>代理通道：<strong id="proxyAddrVal">检测中...</strong></span>
+                        <span>出口 IP：<strong id="proxyExitIpVal">—</strong></span>
+                        <span>区域：<strong id="proxyRegionVal">—</strong></span>
+                        <span style="margin-left:auto" id="proxyCheckedAt">尚未测速</span>
+                    </div>
+                    <div class="ch-proxy-list" id="proxyTargetList">
+                        <div class="muted" style="text-align:center;padding:24px 8px;">点击右上角「🚀 一键全节点测速」验证 YouTube / TikTok / X / Instagram / Facebook 节点连通状态</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 style="margin:0 0 4px;">💓 后台会话自动保活引擎</h2>
+                            <div class="muted">定时向各平台第一方域发起轻量心跳，校验登录态并防止静默掉线</div>
+                        </div>
+                        <button type="button" class="ch-ws-btn emerald" id="panelKeepaliveRunBtn">🔄 立即全量保活</button>
+                    </div>
+                    <div class="ch-keepalive-controls">
+                        <label class="ch-switch-label">
+                            <input type="checkbox" id="keepaliveToggle" checked>
+                            <span>开启后台定时保活</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="muted">周期</span>
+                            <select id="keepaliveIntervalSelect" class="ch-ws-select sm">
+                                <option value="15">每 15 分钟</option>
+                                <option value="30" selected>每 30 分钟</option>
+                                <option value="60">每 60 分钟</option>
+                                <option value="120">每 2 小时</option>
+                            </select>
+                            <span class="muted" id="keepaliveLastRun" style="font-size:11.5px;">上次: 尚未执行</span>
+                        </div>
+                    </div>
+                    <div class="ch-ka-log-box" id="keepaliveLogBox">
+                        <div class="ch-ka-log-line"><span class="t">--:--:--</span><span class="info">后台保活服务已就绪，等待首次心跳或手动触发...</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="result-modal" id="resultModal" aria-hidden="true">
+    <div class="result-modal-backdrop" data-close-results></div>
+    <section class="result-modal-panel" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+        <header class="result-modal-header">
+            <div><div class="workspace-eyebrow">TASK RESULT</div><h2 id="resultModalTitle">任务结果</h2></div>
+            <button type="button" class="result-modal-close" data-close-results aria-label="关闭">×</button>
+        </header>
+        <div class="result-modal-body" id="resultModalBody"><div class="result-loading">正在读取任务数据…</div></div>
+    </section>
+</div>
+
+<script>
+const API = '';
+const LOCKED_PLATFORM = document.body.dataset.lockedPlatform || '';
+let currentTaskId = null;
+let currentPage = 1;
+let debounceTimer = null;
+let sourceMap = {};
+
+const MODE_LABELS = {
+    search:'搜索', detail:'单条详情', creator:'创作者主页',
+    user_search:'用户搜索', live_search:'直播搜索',
+    popular:'热门榜', live:'直播间采集',
+    like:'点赞视频', favorite:'收藏视频', comment:'发布评论',
+    direct_message:'发送私信', live_chat:'发送直播弹幕'
+};
+const DOUYIN_WRITE_MODES = new Set(['like', 'favorite', 'comment', 'direct_message', 'live_chat']);
+const ACTION_TEXT_CONFIG = {
+    comment: {label:'评论内容', placeholder:'请输入要发布到该视频的评论', max:200},
+    direct_message: {label:'私信内容', placeholder:'请输入要发送给该用户的私信', max:500},
+    live_chat: {label:'弹幕内容', placeholder:'请输入要发送到该直播间的弹幕', max:50}
+};
+const PLATFORM_GROUPS = [
+    {label:'国内平台', ids:['xhs', 'douyin', 'channels', 'bilibili', 'kuaishou', 'weibo', 'tieba', 'zhihu']},
+    {label:'海外平台', ids:['tiktok', 'ins', 'instagram', 'youtube', 'facebook', 'twitter']},
+    {label:'工具 / 测试', ids:['demo']}
+];
+const PLATFORM_LABELS = {
+    xhs:'小红书', douyin:'抖音', channels:'微信视频号', bilibili:'哔哩哔哩', kuaishou:'快手',
+    weibo:'微博', tieba:'百度贴吧', zhihu:'知乎', tiktok:'TikTok',
+    ins:'Instagram', instagram:'Instagram', youtube:'YouTube', facebook:'Facebook',
+    twitter:'X / Twitter', demo:'功能测试'
+};
+const PLATFORM_COLORS = {
+    xhs:['#ff3655','#fff'], douyin:['#25f4ee','#041b1b'], channels:['#fa9d3b','#1f1302'], bilibili:['#22b9f1','#06202b'],
+    kuaishou:['#ff5b22','#fff'], weibo:['#ff6a2a','#fff'], tieba:['#4c8dff','#fff'],
+    zhihu:['#2f7cf6','#fff'], tiktok:['#fe2c55','#fff'], ins:['#e155f6','#fff'],
+    instagram:['#e155f6','#fff'], youtube:['#ff4d4d','#fff'], facebook:['#3b8aff','#fff'],
+    twitter:['#e7e9ea','#0f1419'], demo:['#ffc848','#241a02']
+};
+const LOGIN_LABELS = {
+    public:'公开访问', browser_profile:'浏览器登录态',
+    api_cookie:'逆向 API + 本地 Cookie（推荐）', api_session:'逆向 API + 完整会话（高级）',
+    configured_cookie:'已配置 Cookie', cookie:'Cookie', qrcode:'二维码', phone:'手机号'
+};
+
+// 已知列定义（仿 Visual_MediaCrawler 的 TABLE_CONFIG），未知字段自动追加
+const TABLE_CONFIG = {
+    preview: { label: '预览', render: r => r.previewUrl ? `<img class="thumb" src="${r.previewUrl}">` : '-' },
+    title:   { label: '标题', render: r => esc(r.title) },
+    keyword: { label: '关键词', render: r => esc(r.keyword) },
+    source:  { label: '来源', render: r => esc(r.source) },
+    width:   { label: '宽', render: r => r.width || '-' },
+    height:  { label: '高', render: r => r.height || '-' },
+    task_id: { label: '任务ID', render: r => esc(r.task_id) },
+    ts:      { label: '时间', render: r => r.ts ? new Date(r.ts * 1000).toLocaleString() : '-' },
+};
+
+function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function displayValue(v){ return esc(typeof v === 'object' && v !== null ? JSON.stringify(v) : v); }
+function publicMediaUrl(value) {
+    const url = String(value || '').trim();
+    if (url.startsWith('//')) return `https:${url}`;
+    if (url.startsWith('http://')) return `https://${url.slice(7)}`;
+    return url;
+}
+function resultCover(value) {
+    const url = publicMediaUrl(value);
+    if (!url) return '<div class="result-cover-placeholder">◎</div>';
+    return `<img src="${esc(url)}" alt="内容封面" loading="lazy" referrerpolicy="no-referrer"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+        <div class="result-cover-placeholder" style="display:none">◎</div>`;
+}
+
+function choiceButton(label, value, selected, onClick, extraClass = '') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `choice-btn${selected ? ' active' : ''}${extraClass ? ` ${extraClass}` : ''}`;
+    button.textContent = label;
+    button.dataset.value = value;
+    button.addEventListener('click', onClick);
+    return button;
+}
+
+function renderPlatformButtons() {
+    const container = document.getElementById('platformButtons');
+    const select = document.getElementById('platform');
+    const sources = Object.values(sourceMap);
+    const assigned = new Set(PLATFORM_GROUPS.flatMap(group => group.ids));
+    const groups = [...PLATFORM_GROUPS];
+    const others = sources.map(source => source.platform).filter(id => !assigned.has(id));
+    if (others.length) groups.push({label:'其他平台', ids:others});
+    container.innerHTML = '';
+    groups.forEach(group => {
+        const available = group.ids.map(id => sourceMap[id]).filter(Boolean);
+        if (!available.length) return;
+        const row = document.createElement('div');
+        row.className = 'platform-choice-group';
+        const groupLabel = document.createElement('div');
+        groupLabel.className = 'platform-choice-label';
+        groupLabel.textContent = group.label;
+        const buttons = document.createElement('div');
+        buttons.className = 'choice-buttons';
+        available.forEach(source => {
+            const button = choiceButton(
+                PLATFORM_LABELS[source.platform] || source.display_name || source.platform,
+                source.platform,
+                select.value === source.platform,
+                () => {
+                    select.value = source.platform;
+                    select.dispatchEvent(new Event('change'));
+                },
+            );
+            const brand = PLATFORM_COLORS[source.platform];
+            if (brand) {
+                button.classList.add('brand-btn');
+                button.style.setProperty('--btn-accent', brand[0]);
+                button.style.setProperty('--btn-contrast', brand[1]);
+            }
+            buttons.appendChild(button);
+        });
+        row.append(groupLabel, buttons);
+        container.appendChild(row);
+    });
+}
+
+function renderModeGroupButtons() {
+    const container = document.getElementById('modeGroupButtons');
+    const select = document.getElementById('modeGroup');
+    container.innerHTML = '';
+    [['collect', '数据采集'], ['account', '账号操作']].forEach(([value, label]) => {
+        container.appendChild(choiceButton(
+            label, value, select.value === value,
+            () => {
+                select.value = value;
+                select.dispatchEvent(new Event('change'));
+            },
+            value === 'account' ? 'account-choice' : '',
+        ));
+    });
+}
+
+function renderModeButtons() {
+    const platform = document.getElementById('platform').value;
+    const select = document.getElementById('crawlMode');
+    const container = document.getElementById('modeButtons');
+    container.innerHTML = '';
+    Array.from(select.options).forEach(option => {
+        const isAccount = platform === 'douyin' && DOUYIN_WRITE_MODES.has(option.value);
+        container.appendChild(choiceButton(
+            option.textContent, option.value, select.value === option.value,
+            () => {
+                select.value = option.value;
+                select.dispatchEvent(new Event('change'));
+            },
+            isAccount ? 'account-choice' : '',
+        ));
+    });
+}
+
+// ---------- Tab 切换 ----------
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name === 'data') { loadTasks(); loadDataStats(); loadData(1); }
+}
+
+const PLATFORM_ICONS = {
+    xhs:'小', douyin:'抖', bilibili:'哔', kuaishou:'快', weibo:'微', tieba:'吧', zhihu:'知',
+    tiktok:'Tk', ins:'In', instagram:'In', youtube:'Yt', facebook:'Fb', twitter:'𝕏', demo:'◎'
+};
+const CRED_PATHS = {
+    xhs:'.browser_data/xiaohongshu', douyin:'.browser_data/douyin', bilibili:'匿名设备 / BILIBILI_COOKIE',
+    kuaishou:'.browser_data/kuaishou', weibo:'.browser_data/weibo', tieba:'.browser_data/tieba',
+    zhihu:'.browser_data/zhihu', tiktok:'TIKTOK_COOKIE / .browser_data', ins:'INSTAGRAM_SESSION_ID',
+    youtube:'本机 yt-dlp + FFmpeg', facebook:'.browser_data/facebook', twitter:'.browser_data/twitter/cookie.txt',
+    demo:'本地沙盒生成'
+};
+
+const PLATFORM_SUBTITLES = {
+    xhs:'搜索发现、笔记详情、一级/二级评论研究与创作者主页高清采集',
+    douyin:'视频/用户/直播搜索、a_bogus 纯算评论采集、直播间事件与受保护互动',
+    bilibili:'免浏览器 WBI 纯协议采集：搜索、视频详情、UP 主投稿、热门榜与评论',
+    kuaishou:'短视频搜索、创作者主页、视频详情与 GraphQL 评论采集',
+    weibo:'综合/实时/热门搜索、日期范围主页归档、原图与 LivePhoto 采集',
+    tieba:'贴吧关键词发现、帖子详情与楼层讨论数据采集',
+    zhihu:'问答搜索、问题回答列表、单回答详情与评论研究',
+    tiktok:'逆向 API + 本地 Cookie 免浏览器直连，或兼容浏览器主页视频下载',
+    ins:'博主主页图片与轮播图集批量抓取，支持游标缓存恢复',
+    youtube:'频道视频扫描 · yt-dlp 音画分流下载 + FFmpeg 自动合成',
+    facebook:'Facebook Reels 与公开主页视频滚动采集归档',
+    twitter:'动态 XCTID 采集搜索/详情/时间线/评论 · Thread 发帖 · 20 国热榜',
+    demo:'本地沙盒生成测试图片，用于快速验证采集队列与索引链路'
+};
+
+function updateHeroTelemetry() {
+    const platform = document.getElementById('platform').value;
+    const source = sourceMap[platform] || {};
+    const caps = source.capabilities || {};
+    const login = document.getElementById('loginType').value;
+
+    const tiktokApi = platform === 'tiktok' && ['api_cookie', 'api_session'].includes(login);
+    const engineName = tiktokApi
+        ? 'TikTok 逆向 API'
+        : (caps.browser_engine && caps.browser_engine !== 'none' ? caps.browser_engine : 'HTTP 纯协议');
+
+    // 在统一采集中心 (/console) 动态切换页面主题极光与海浪色彩
+    if (!LOCKED_PLATFORM) {
+        document.body.className = 'workspace-page workspace-' + (platform || 'xhs');
+        const iconBox = document.getElementById('heroIconBox');
+        if (iconBox) iconBox.textContent = PLATFORM_ICONS[platform] || '◎';
+        const eyeEl = document.getElementById('heroEyebrowText');
+        if (eyeEl) eyeEl.textContent = `${(platform || 'STUDIO').toUpperCase()} WORKSPACE · ${engineName.toUpperCase()}`;
+        const subEl = document.getElementById('heroSubtitleText');
+        if (subEl && PLATFORM_SUBTITLES[platform]) subEl.textContent = PLATFORM_SUBTITLES[platform];
+    }
+    const pill = document.getElementById('activePlatformPill');
+    if (pill) pill.textContent = (PLATFORM_LABELS[platform] || platform || 'READY').toUpperCase();
+
+    const loginEl = document.getElementById('heroTelemetryLogin');
+    const credEl = document.getElementById('heroTelemetryCredPath');
+    const engEl = document.getElementById('heroTelemetryEngine');
+    const capEl = document.getElementById('heroTelemetryCap');
+    if (loginEl) loginEl.textContent = LOGIN_LABELS[login] || login || '默认登录态';
+    if (credEl) credEl.textContent = CRED_PATHS[platform] || '.browser_data / .env';
+    if (engEl) engEl.textContent = engineName;
+    if (capEl) {
+        const parts = [];
+        if (caps.supports_comments) parts.push('支持评论');
+        if (caps.supports_download && !tiktokApi) parts.push('媒体下载');
+        else parts.push('结构化入库');
+        capEl.textContent = parts.join(' · ') || '按需懒加载';
+    }
+}
+
+function inferUrlTarget(line) {
+    const v = line.trim();
+    if (!v) return null;
+    if (/^https?:\/\//i.test(v)) {
+        if (/xiaohongshu\.com\/user\/profile/i.test(v)) return { platform:'xhs', mode:'creator', label:'小红书主页 → creator' };
+        if (/xiaohongshu\.com|xhslink\.com/i.test(v)) return { platform:'xhs', mode:'detail', label:'小红书笔记 → detail' };
+        if (/live\.douyin\.com/i.test(v)) return { platform:'douyin', mode:'live', label:'抖音直播间 → live' };
+        if (/douyin\.com\/user\//i.test(v)) return { platform:'douyin', mode:'creator', label:'抖音主页 → creator' };
+        if (/douyin\.com\/video\/|v\.douyin\.com/i.test(v)) return { platform:'douyin', mode:'detail', label:'抖音视频 → detail' };
+        if (/space\.bilibili\.com/i.test(v)) return { platform:'bilibili', mode:'creator', label:'B站UP主 → creator' };
+        if (/live\.bilibili\.com/i.test(v)) return { platform:'bilibili', mode:'live', label:'B站直播 → live' };
+        if (/bilibili\.com\/video\/|b23\.tv/i.test(v)) return { platform:'bilibili', mode:'detail', label:'B站视频 → detail' };
+        if (/tiktok\.com\/@[^/]+\/video\//i.test(v)) return { platform:'tiktok', mode:'detail', label:'TikTok视频 → detail' };
+        if (/tiktok\.com\/@/i.test(v)) return { platform:'tiktok', mode:'creator', label:'TikTok主页 → creator' };
+        if (/(?:twitter|x)\.com\/[^/]+\/status\//i.test(v)) return { platform:'twitter', mode:'detail', label:'X 推文 → detail' };
+        if (/(?:twitter|x)\.com\/[^/?#]+$/i.test(v)) return { platform:'twitter', mode:'creator', label:'X 作者主页 → creator' };
+        if (/weibo\.com\/\d+\/[A-Za-z0-9]+|m\.weibo\.cn\/detail/i.test(v)) return { platform:'weibo', mode:'detail', label:'微博详情 → detail' };
+        if (/weibo\.com\/u\/|weibo\.com\/n\//i.test(v)) return { platform:'weibo', mode:'creator', label:'微博主页 → creator' };
+        if (/zhihu\.com\/question\/\d+\/answer\//i.test(v)) return { platform:'zhihu', mode:'detail', label:'知乎回答 → detail' };
+        if (/zhihu\.com\/people\//i.test(v)) return { platform:'zhihu', mode:'creator', label:'知乎主页 → creator' };
+        if (/tieba\.baidu\.com\/p\//i.test(v)) return { platform:'tieba', mode:'detail', label:'贴吧帖子 → detail' };
+        if (/kuaishou\.com\/short-video\//i.test(v)) return { platform:'kuaishou', mode:'detail', label:'快手视频 → detail' };
+        if (/kuaishou\.com\/profile\//i.test(v)) return { platform:'kuaishou', mode:'creator', label:'快手主页 → creator' };
+    }
+    return null;
+}
+
+function updateInputNormalizerPreview() {
+    const raw = document.getElementById('keywords').value || '';
+    const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    const badge = document.getElementById('inputCountBadge');
+    if (badge) badge.textContent = `${lines.length} 项目标`;
+
+    const preview = document.getElementById('inputNormalizerPreview');
+    if (!preview) return;
+    if (!lines.length) {
+        preview.hidden = true;
+        preview.innerHTML = '';
+        return;
+    }
+    const curPlat = document.getElementById('platform').value;
+    const curMode = document.getElementById('crawlMode').value;
+    const chips = [];
+    lines.slice(0, 6).forEach((line, idx) => {
+        const hit = inferUrlTarget(line);
+        if (hit) {
+            const crossPlat = hit.platform && hit.platform !== curPlat;
+            const modeDiff = hit.mode && hit.mode !== curMode;
+            if (crossPlat && !LOCKED_PLATFORM) {
+                chips.push(`<button type="button" class="norm-chip norm-chip-warn" data-switch-plat="${hit.platform}" data-switch-mode="${hit.mode}">⚡ #${idx + 1} 识别为${hit.label}（点击切换平台）</button>`);
+            } else if (modeDiff) {
+                chips.push(`<button type="button" class="norm-chip norm-chip-auto" data-switch-mode="${hit.mode}">⚡ #${idx + 1} ${hit.label}（点击同步模式）</button>`);
+            } else {
+                chips.push(`<span class="norm-chip norm-chip-ok">✓ #${idx + 1} ${hit.label}</span>`);
+            }
+        }
+    });
+    if (!chips.length) {
+        preview.hidden = true;
+        preview.innerHTML = '';
+        return;
+    }
+    preview.innerHTML = chips.join('');
+    preview.hidden = false;
+    preview.querySelectorAll('button[data-switch-plat], button[data-switch-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetPlat = btn.dataset.switchPlat;
+            const targetMode = btn.dataset.switchMode;
+            if (targetPlat && !LOCKED_PLATFORM && sourceMap[targetPlat]) {
+                document.getElementById('platform').value = targetPlat;
+                updateCapabilityForm();
+            }
+            if (targetMode) {
+                const modeSel = document.getElementById('crawlMode');
+                if (Array.from(modeSel.options).some(o => o.value === targetMode)) {
+                    modeSel.value = targetMode;
+                    modeSel.dispatchEvent(new Event('change'));
+                }
+            }
+            updateInputNormalizerPreview();
+        });
+    });
+}
+
+async function loadSources() {
+    const res = await fetch(API + '/api/sources').then(r => r.json());
+    const sources = res.sources || [];
+    sourceMap = Object.fromEntries(sources.map(s => [s.platform, s]));
+    const fill = (sel, allLabel) => {
+        sel.innerHTML = '';
+        if (allLabel) sel.appendChild(new Option(allLabel, ''));
+        sources.forEach(s => sel.appendChild(new Option(
+            PLATFORM_LABELS[s.platform] || s.display_name || s.platform, s.platform,
+        )));
+    };
+    fill(document.getElementById('platform'));
+    fill(document.getElementById('dataPlatform'), '全部平台');
+    const requestedPlatform = LOCKED_PLATFORM || new URLSearchParams(window.location.search).get('platform') || (sourceMap['xhs'] ? 'xhs' : '');
+    if (requestedPlatform && sourceMap[requestedPlatform]) {
+        document.getElementById('platform').value = requestedPlatform;
+    }
+    updateCapabilityForm();
+    const requestedTarget = new URLSearchParams(window.location.search).get('target');
+    if (requestedTarget) {
+        document.getElementById('keywords').value = requestedTarget;
+        document.getElementById('keywords').focus();
+    }
+    updateInputNormalizerPreview();
+}
+
+function updateCapabilityForm() {
+    const platform = document.getElementById('platform').value;
+    const publishTab = document.getElementById('tab-publish-btn');
+    if (publishTab) {
+        publishTab.style.display = platform === 'twitter' ? '' : 'none';
+        if (platform !== 'twitter' && document.getElementById('tab-publish').classList.contains('active')) switchTab('crawl');
+    }
+    const source = sourceMap[platform] || {};
+    const caps = source.capabilities || {};
+    renderPlatformButtons();
+    const logins = caps.login_methods || ['public'];
+    const loginSelect = document.getElementById('loginType');
+    loginSelect.innerHTML = '';
+    logins.forEach(login => loginSelect.appendChild(new Option(LOGIN_LABELS[login] || login, login)));
+    loginSelect.value = caps.default_login_method || logins[0];
+    updateLoginHint();
+
+    const isDouyin = platform === 'douyin';
+    document.getElementById('modeGroupField').style.display = isDouyin ? '' : 'none';
+    document.getElementById('modeGroup').value = 'collect';
+    renderModeGroupButtons();
+    updateModeOptions(caps.default_mode);
+
+    const engine = caps.browser_engine && caps.browser_engine !== 'none' ? `采集引擎：${caps.browser_engine}` : '无需浏览器';
+    const commentText = caps.supports_comments ? '支持评论' : '暂不支持评论';
+    document.getElementById('capabilityHint').textContent = `${engine} · ${commentText} · ${caps.supports_download ? '支持媒体下载' : '仅采集数据'}`;
+    updateLoginHint();
+    updateHeroTelemetry();
+    updateInputNormalizerPreview();
+}
+
+function updateLoginHint() {
+    const platform = document.getElementById('platform').value;
+    const login = document.getElementById('loginType').value;
+    document.getElementById('xhsCookieHint').style.display =
+        platform === 'xhs' && login === 'configured_cookie' ? '' : 'none';
+    document.getElementById('twitterCookieHint').style.display =
+        platform === 'twitter' && login === 'cookie' ? '' : 'none';
+    const tiktokApi = platform === 'tiktok' && ['api_cookie', 'api_session'].includes(login);
+    document.getElementById('tiktokApiPanel').style.display = tiktokApi ? '' : 'none';
+    if (platform === 'tiktok') {
+        document.getElementById('capabilityHint').textContent = tiktokApi
+            ? '逆向 API · 无需浏览器 · 保存资料、评论与视频直链 · 不自动下载视频'
+            : '兼容浏览器路线 · 主页下载媒体 · 详情仅一级评论';
+    }
+    updateHeroTelemetry();
+}
+
+function updateModeOptions(preferredMode = '') {
+    const platform = document.getElementById('platform').value;
+    const source = sourceMap[platform] || {};
+    const caps = source.capabilities || {};
+    const allModes = caps.modes || ['search'];
+    const group = document.getElementById('modeGroup').value;
+    const modes = platform === 'douyin'
+        ? allModes.filter(mode => group === 'account'
+            ? DOUYIN_WRITE_MODES.has(mode)
+            : !DOUYIN_WRITE_MODES.has(mode))
+        : allModes;
+    const modeSelect = document.getElementById('crawlMode');
+    const previous = preferredMode || modeSelect.value;
+    modeSelect.innerHTML = '';
+    modes.forEach(mode => {
+        const label = platform === 'tiktok' && mode === 'detail'
+            ? '视频详情 / 评论'
+            : platform === 'douyin' && mode === 'detail' ? '视频评论采集'
+            : platform === 'xhs' && mode === 'creator'
+            ? '创作者主页壁纸下载'
+            : (MODE_LABELS[mode] || mode);
+        modeSelect.appendChild(new Option(label, mode));
+    });
+    modeSelect.value = modes.includes(previous) ? previous : modes[0];
+    renderModeButtons();
+
+    const comments = document.getElementById('includeComments');
+    const subComments = document.getElementById('includeSubComments');
+    comments.checked = false;
+    subComments.checked = false;
+    updateCommentControls();
+    updateInputHint();
+    updateLiveOptions();
+    updateActionOptions();
+    updateMaxItemsState();
+    updateWeiboOptions();
+}
+
+function updateCommentControls() {
+    const platform = document.getElementById('platform').value;
+    const source = sourceMap[platform] || {};
+    const caps = source.capabilities || {};
+    const mode = document.getElementById('crawlMode').value;
+    // 小红书评论接口与具体笔记绑定，搜索和创作者模式不提供评论开关。
+    const login = document.getElementById('loginType').value;
+    const tiktokApi = platform === 'tiktok' && ['api_cookie', 'api_session'].includes(login);
+    const isWriteAction = platform === 'douyin' && DOUYIN_WRITE_MODES.has(mode);
+    const modeAllowsComments = (
+        (platform !== 'xhs' || mode === 'detail')
+        && (platform !== 'douyin' || mode === 'detail')
+        && (platform !== 'tiktok' || mode === 'detail' || tiktokApi)
+        && !isWriteAction
+    );
+    const comments = document.getElementById('includeComments');
+    const subComments = document.getElementById('includeSubComments');
+    const isRequiredCommentDetail = (platform === 'douyin' || (platform === 'tiktok' && !tiktokApi)) && mode === 'detail';
+    comments.checked = isRequiredCommentDetail ? true : comments.checked;
+    comments.disabled = isRequiredCommentDetail || !caps.supports_comments || !modeAllowsComments;
+    subComments.disabled = !caps.supports_sub_comments || !modeAllowsComments || !comments.checked;
+    if (platform === 'tiktok' && login !== 'api_session') subComments.disabled = true;
+    if (comments.disabled && !isRequiredCommentDetail) comments.checked = false;
+    if (subComments.disabled || !comments.checked) subComments.checked = false;
+    document.getElementById('commentOptionsRow').style.display =
+        caps.supports_comments && modeAllowsComments ? '' : 'none';
+}
+
+function updateInputHint() {
+    const platform = document.getElementById('platform').value;
+    const source = sourceMap[platform] || {};
+    const caps = source.capabilities || {};
+    const mode = document.getElementById('crawlMode').value;
+    const input = document.getElementById('keywords');
+    const label = document.getElementById('inputLabel');
+    if (platform === 'tiktok' && ['api_cookie', 'api_session'].includes(document.getElementById('loginType').value)) {
+        label.textContent = mode === 'detail' ? '完整 TikTok 视频 URL（每行一个）' : '完整 TikTok 作者主页 URL（每行一个）';
+        input.placeholder = mode === 'detail' ? 'https://www.tiktok.com/@账号/video/视频ID' : 'https://www.tiktok.com/@账号';
+        return;
+    }
+    if (platform === 'douyin' && ['like', 'favorite', 'comment'].includes(mode)) {
+        label.textContent = '抖音视频链接或 ID（仅限一个）';
+        input.placeholder = '例如：https://www.douyin.com/video/7680823393192529174';
+    } else if (platform === 'douyin' && mode === 'direct_message') {
+        label.textContent = '抖音用户主页链接（仅限一个）';
+        input.placeholder = '例如：https://www.douyin.com/user/MS4w...';
+    } else if (platform === 'douyin' && mode === 'live_chat') {
+        label.textContent = '抖音直播间链接或 ID（仅限一个）';
+        input.placeholder = '例如：https://live.douyin.com/123456789';
+    } else if (mode === 'search') {
+        label.textContent = '搜索关键词（每行一个）';
+        input.placeholder = '例如：油画壁纸';
+    } else if (mode === 'user_search') {
+        label.textContent = '用户搜索关键词（每行一个）';
+        input.placeholder = '例如：摄影师';
+    } else if (mode === 'live_search') {
+        label.textContent = '直播搜索关键词（每行一个）';
+        input.placeholder = '例如：古董拍卖';
+    } else if (mode === 'detail') {
+        label.textContent = platform === 'douyin'
+            ? '抖音视频链接或 ID（每行一个）'
+            : '帖子 / 视频 ID 或链接（每行一个）';
+        input.placeholder = platform === 'xhs'
+            ? '请粘贴带 xsec_token 的完整小红书笔记链接'
+            : (platform === 'douyin'
+                ? '例如：https://www.douyin.com/video/7680823393192529174'
+                : '输入内容 ID 或详情链接');
+    } else if (mode === 'creator') {
+        label.textContent = '作者 ID 或主页链接（每行一个）';
+        input.placeholder = platform === 'xhs'
+            ? '粘贴完整的 /user/profile/... 主页链接（如原链接含 xsec_token，请勿截断）'
+            : '输入作者 ID 或主页链接';
+    } else if (mode === 'popular') {
+        label.textContent = '热门榜任务标记';
+        input.placeholder = '例如：B站热门（输入一行即可）';
+    } else if (mode === 'live') {
+        label.textContent = '直播间 ID 或链接（每行一个）';
+        input.placeholder = platform === 'douyin'
+            ? '例如：https://live.douyin.com/123456789'
+            : '例如：https://live.bilibili.com/1';
+    } else {
+        label.textContent = '目标输入（每行一个）';
+        input.placeholder = caps.input_placeholder || '每行输入一个关键词或 URL';
+    }
+}
+
+function updateLiveOptions() {
+    const isDouyinLive = document.getElementById('platform').value === 'douyin'
+        && document.getElementById('crawlMode').value === 'live';
+    document.getElementById('liveSecondsField').style.display = isDouyinLive ? '' : 'none';
+}
+
+function updateWeiboOptions() {
+    const platform = document.getElementById('platform').value;
+    const mode = document.getElementById('crawlMode').value;
+    const panel = document.getElementById('weiboOptionsPanel');
+    const isWeibo = platform === 'weibo';
+    panel.style.display = isWeibo ? '' : 'none';
+    if (!isWeibo) return;
+    document.getElementById('weiboSearchTypeField').style.display = mode === 'search' ? '' : 'none';
+    document.querySelectorAll('.weibo-archive-field').forEach(element => {
+        element.style.display = mode === 'creator' ? '' : 'none';
+    });
+    document.getElementById('weiboOptionsHint').textContent = mode === 'creator'
+        ? '日期范围用于主页归档；达到数量上限或早于开始日期后会立即停止翻页。'
+        : '媒体链接始终写入数据资产；只有勾选下载时才保存原文件。';
+}
+
+function updateActionOptions() {
+    const platform = document.getElementById('platform').value;
+    const mode = document.getElementById('crawlMode').value;
+    const isWriteAction = platform === 'douyin' && DOUYIN_WRITE_MODES.has(mode);
+    const panel = document.getElementById('actionPanel');
+    const textField = document.getElementById('actionTextField');
+    const loginSelect = document.getElementById('loginType');
+    const config = ACTION_TEXT_CONFIG[mode];
+    panel.style.display = isWriteAction ? '' : 'none';
+    textField.style.display = config ? '' : 'none';
+    if (isWriteAction) loginSelect.value = 'browser_profile';
+    loginSelect.disabled = isWriteAction;
+    document.getElementById('startBtn').textContent = isWriteAction ? '确认并执行一次' : '开始采集';
+    if (config) {
+        const text = document.getElementById('actionText');
+        document.getElementById('actionTextLabel').textContent = config.label;
+        document.getElementById('actionTextHint').textContent = `最多 ${config.max} 个字符`;
+        text.placeholder = config.placeholder;
+        text.maxLength = config.max;
+    } else {
+        document.getElementById('actionText').value = '';
+    }
+    document.getElementById('confirmWrite').checked = false;
+}
+
+function updateMaxItemsState() {
+    const isWriteAction = document.getElementById('platform').value === 'douyin'
+        && DOUYIN_WRITE_MODES.has(document.getElementById('crawlMode').value);
+    const isAllDouyinComments = document.getElementById('platform').value === 'douyin'
+        && document.getElementById('includeComments').checked;
+    const input = document.getElementById('maxItems');
+    input.disabled = isAllDouyinComments || isWriteAction;
+    const isDouyinLive = document.getElementById('platform').value === 'douyin'
+        && document.getElementById('crawlMode').value === 'live';
+    document.getElementById('maxItemsLabel').textContent = isWriteAction
+        ? '执行数量（固定为 1）'
+        : (isAllDouyinComments
+        ? '评论数量（自动抓取全部）'
+        : (isDouyinLive ? '直播事件上限' : '每项最大数量'));
+    input.title = isAllDouyinComments ? '抖音评论会持续翻页到没有更多数据' : '';
+    if (document.getElementById('platform').value === 'tiktok'
+            && ['api_cookie', 'api_session'].includes(document.getElementById('loginType').value)) {
+        const detail = document.getElementById('crawlMode').value === 'detail';
+        const comments = document.getElementById('includeComments').checked;
+        document.getElementById('maxItemsLabel').textContent = detail
+            ? (comments ? '每个视频评论上限' : '单条视频详情（固定 1 条）') : '每个作者作品上限';
+        input.disabled = detail && !comments;
+        input.title = 'API Cookie 详情同时保存 1 条作品，任务计数包含作品与评论；该上限仅限制评论。';
+    }
+}
+
+document.getElementById('platform').addEventListener('change', () => {
+    updateCapabilityForm();
+    updateLiveOptions();
+    updateMaxItemsState();
+});
+document.getElementById('loginType').addEventListener('change', () => {
+    updateLoginHint();
+    updateCommentControls();
+    updateMaxItemsState();
+    updateInputHint();
+});
+document.getElementById('modeGroup').addEventListener('change', () => {
+    renderModeGroupButtons();
+    updateModeOptions();
+});
+document.getElementById('crawlMode').addEventListener('change', () => {
+    renderModeButtons();
+    updateInputHint();
+    updateCommentControls();
+    updateLiveOptions();
+    updateMaxItemsState();
+    updateActionOptions();
+    updateWeiboOptions();
+    updateInputNormalizerPreview();
+});
+document.getElementById('keywords').addEventListener('input', () => {
+    updateInputNormalizerPreview();
+});
+document.getElementById('includeComments').addEventListener('change', e => {
+    if (!e.target.checked) document.getElementById('includeSubComments').checked = false;
+    updateCommentControls();
+    updateMaxItemsState();
+});
+
+let taskBoardOnlyCurrent = !!LOCKED_PLATFORM;
+let cachedAllTasks = [];
+
+function toggleTaskBoardScope() {
+    taskBoardOnlyCurrent = !taskBoardOnlyCurrent;
+    const btn = document.getElementById('taskScopeToggleBtn');
+    if (btn) {
+        btn.textContent = taskBoardOnlyCurrent ? '仅看本平台' : '全部平台';
+        btn.classList.toggle('active', taskBoardOnlyCurrent);
+    }
+    renderRecentTasksBoard(cachedAllTasks);
+}
+
+function renderRecentTasksBoard(tasks) {
+    if (currentTaskId) return;
+    const list = (LOCKED_PLATFORM && taskBoardOnlyCurrent)
+        ? tasks.filter(t => t.platform === LOCKED_PLATFORM)
+        : tasks;
+    const tb = document.getElementById('taskBoard');
+    const summaryEl = document.getElementById('taskBoardSummary');
+    if (!list.length) {
+        if (summaryEl) summaryEl.textContent = taskBoardOnlyCurrent ? '当前平台暂无历史任务' : '尚未提交任务';
+        tb.innerHTML = `<tr><td colspan="5" class="empty-cell">${taskBoardOnlyCurrent ? '当前平台暂无历史任务（可点上方切到“全部平台”或直接开始采集）' : '尚未提交任务'}</td></tr>`;
+        return;
+    }
+    if (summaryEl) summaryEl.textContent = `最近 ${Math.min(6, list.length)} 条任务记录`;
+    tb.innerHTML = '';
+    list.slice(0, 6).forEach(t => {
+        const kwText = (t.keywords || []).join(', ') || t.task_id;
+        const totalCaptured = Object.values(t.counts || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        const dotMap = { pending:'dot-pending', running:'dot-running', completed:'dot-success', partial:'dot-running', failed:'dot-error' };
+        const labelMap = { pending:'排队', running:'运行中', completed:'完成', partial:'部分完成', failed:'失败' };
+        const platLabel = PLATFORM_LABELS[t.platform] || t.platform || '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="kw-cell" title="${esc(kwText)}"><span class="asset-plat-pill" style="margin-right:6px;">${esc(platLabel)}</span>${esc(kwText)}</td>
+            <td class="status-cell"><span class="status-dot ${dotMap[t.status] || 'dot-pending'}"></span>${esc(labelMap[t.status] || t.status)}</td>
+            <td class="count-cell">${totalCaptured}</td>
+            <td class="msg-cell" title="${esc(t.message || '-')}">${esc(t.message || '-')}</td>
+            <td class="action-cell"><button type="button" class="result-link">查看结果 →</button></td>
+        `;
+        tr.querySelector('.result-link').addEventListener('click', () => openTaskResults(t.task_id));
+        tb.appendChild(tr);
+    });
+}
+
+async function loadTasks() {
+    const res = await fetch(API + '/api/tasks').then(r => r.json());
+    const tasks = res.tasks || [];
+    cachedAllTasks = tasks;
+    const sel = document.getElementById('dataTask');
+    const cur = sel.value;
+    sel.innerHTML = '';
+    sel.appendChild(new Option('全部任务', ''));
+    tasks.forEach(t => {
+        const label = `${t.task_id} [${t.platform}] ${t.status}`;
+        sel.appendChild(new Option(label, t.task_id));
+    });
+    if (cur) sel.value = cur;
+    const platTasks = LOCKED_PLATFORM ? tasks.filter(t => t.platform === LOCKED_PLATFORM) : tasks;
+    const runningCount = platTasks.filter(t => t.status === 'running' || t.status === 'pending').length;
+    const qEl = document.getElementById('heroTelemetryQueue');
+    const sEl = document.getElementById('heroTelemetryStats');
+    if (qEl) qEl.textContent = runningCount > 0 ? `${runningCount} 项运行/排队中` : `本平台 ${platTasks.length} / 总计 ${tasks.length}`;
+    if (sEl) sEl.textContent = '同平台串行 · 跨平台并行';
+    renderRecentTasksBoard(tasks);
+}
+
+// ---------- 采集 ----------
+document.getElementById('startBtn').addEventListener('click', async () => {
+    const platform = document.getElementById('platform').value;
+    let mode = document.getElementById('crawlMode').value;
+    const login_type = document.getElementById('loginType').value;
+    const include_comments = document.getElementById('includeComments').checked;
+    const include_sub_comments = document.getElementById('includeSubComments').checked;
+    const max_items = parseInt(document.getElementById('maxItems').value) || 50;
+      const options = {};
+      if (platform === 'douyin' && mode === 'live') {
+        options.live_seconds = Math.max(5, Math.min(3600,
+            parseInt(document.getElementById('liveSeconds').value) || 30));
+      }
+      if (platform === 'weibo') {
+          const archiveMode = mode === 'creator';
+          options.search_type = document.getElementById('weiboSearchType').value;
+          options.start_date = archiveMode ? document.getElementById('weiboStartDate').value : '';
+          options.end_date = archiveMode ? document.getElementById('weiboEndDate').value : '';
+          options.only_original = archiveMode && document.getElementById('weiboOnlyOriginal').checked;
+          options.download_images = document.getElementById('weiboDownloadImages').checked;
+          options.download_videos = document.getElementById('weiboDownloadVideos').checked;
+          options.include_retweet_media = document.getElementById('weiboRetweetMedia').checked;
+      }
+    if (platform === 'tiktok' && ['api_cookie', 'api_session'].includes(login_type)) {
+        for (const [key, id, upper] of [['page_size','tiktokPageSize',35], ['max_pages','tiktokMaxPages',100], ['max_comments','tiktokMaxComments',1000]]) {
+            const value = Number(document.getElementById(id).value);
+            if (!Number.isInteger(value) || value < 1 || value > upper) { alert(`TikTok ${key} 必须是 1–${upper} 的整数`); return; }
+            options[key] = value;
+        }
+    }
+    const inputs = document.getElementById('keywords').value.split('\n').map(s => s.trim()).filter(Boolean);
+    if (!inputs.length) { alert('请输入至少一个关键词或 URL'); return; }
+
+    const isWriteAction = platform === 'douyin' && DOUYIN_WRITE_MODES.has(mode);
+    if (isWriteAction) {
+        if (inputs.length !== 1) { alert('抖音账号操作每次只能提交一个目标'); return; }
+        if (!document.getElementById('confirmWrite').checked) {
+            alert('请先勾选账号写操作确认框'); return;
+        }
+        const config = ACTION_TEXT_CONFIG[mode];
+        const actionText = document.getElementById('actionText').value.trim();
+        if (config && !actionText) { alert(`请填写${config.label}`); return; }
+        if (config && actionText.length > config.max) { alert(`${config.label}最多 ${config.max} 个字符`); return; }
+        options.confirm_write = true;
+        if (config) options.action_text = actionText;
+    }
+
+    const startButton = document.getElementById('startBtn');
+    if (isWriteAction) {
+        startButton.disabled = true;
+        // 每次提交都必须重新人工确认，避免双击或沿用上一次勾选状态。
+        document.getElementById('confirmWrite').checked = false;
+    }
+    let res;
+    try {
+        res = await fetch(API + '/api/start_task', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ platform, mode, login_type, inputs, max_items, include_comments, include_sub_comments, options })
+        }).then(r => r.json());
+    } catch (error) {
+        alert(`提交失败：${error.message || error}`);
+        return;
+    } finally {
+        startButton.disabled = false;
+    }
+    if (res.code !== 200) { alert(res.msg); return; }
+
+    currentTaskId = res.task_id;
+    document.getElementById('downloadBtn').disabled = true;
+    document.getElementById('log-window').innerHTML = '';
+    renderBoard(inputs);
+    connectSSE();
+});
+
+function renderBoard(keywords) {
+    const tb = document.getElementById('taskBoard');
+    tb.innerHTML = '';
+    keywords.forEach(kw => {
+        const tr = document.createElement('tr');
+        tr.id = 'row-' + kw;
+        tr.innerHTML = `<td class="kw-cell" title="${esc(kw)}">${esc(kw)}</td><td class="status-cell"><span class="status-dot dot-pending"></span>排队</td><td class="count-cell">0</td><td class="msg-cell" title="-">-</td><td class="action-cell"><button type="button" class="result-link" disabled>查看结果</button></td>`;
+        tr.querySelector('.result-link').addEventListener('click', () => openTaskResults(currentTaskId));
+        tb.appendChild(tr);
+    });
+}
+
+let evtSource = null;
+let currentLogFilter = 'all';
+let logAutoScroll = true;
+
+function setLogFilter(filter) {
+    currentLogFilter = filter;
+    document.querySelectorAll('[data-log-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.logFilter === filter);
+    });
+    const logWin = document.getElementById('log-window');
+    Array.from(logWin.children).forEach(line => {
+        if (filter === 'warn') {
+            line.style.display = (line.classList.contains('log-error') || line.classList.contains('log-warn')) ? '' : 'none';
+        } else {
+            line.style.display = '';
+        }
+    });
+}
+
+function toggleLogAutoScroll() {
+    logAutoScroll = !logAutoScroll;
+    const btn = document.getElementById('logAutoScrollBtn');
+    if (btn) btn.classList.toggle('active', logAutoScroll);
+}
+
+function clearLogWindow() {
+    document.getElementById('log-window').innerHTML = '';
+}
+
+function connectSSE() {
+    if (evtSource) evtSource.close();
+    evtSource = new EventSource(API + '/api/stream_events');
+    const logWin = document.getElementById('log-window');
+    evtSource.onmessage = (e) => {
+        const payload = JSON.parse(e.data);
+        const eventTaskId = payload.data && payload.data.task_id;
+        if (currentTaskId && eventTaskId && eventTaskId !== currentTaskId) return;
+        if (payload.type === 'log') {
+            const d = payload.data;
+            const cls = d.msg.includes('[ERROR]') ? 'log-error' : (d.msg.includes('[WARNING]') ? 'log-warn' : 'log-info');
+            const line = document.createElement('div');
+            line.className = cls;
+            if (currentLogFilter === 'warn' && cls === 'log-info') line.style.display = 'none';
+            line.textContent = d.msg;
+            logWin.appendChild(line);
+            if (logAutoScroll) logWin.scrollTop = logWin.scrollHeight;
+        } else if (payload.type === 'status') {
+            const d = payload.data;
+            if (d.url === 'ALL') {
+                if (d.status === 'finished') {
+                    const isWriteAction = document.getElementById('platform').value === 'douyin'
+                        && DOUYIN_WRITE_MODES.has(document.getElementById('crawlMode').value);
+                    document.getElementById('downloadBtn').disabled = !currentTaskId || isWriteAction;
+                    appendLog('[SYSTEM] ' + d.message, 'log-info');
+                    const summaryEl = document.getElementById('taskBoardSummary');
+                    if (summaryEl) summaryEl.textContent = d.message || '任务结束';
+                    loadTasks();
+                }
+                return;
+            }
+            const row = document.getElementById('row-' + d.url);
+            if (!row) return;
+            const dotClass = { pending:'dot-pending', running:'dot-running', success:'dot-success', error:'dot-error' }[d.status] || 'dot-pending';
+            const label = { pending:'排队', running:'抓取中', success:'完成', error:'中断' }[d.status] || d.status;
+            row.querySelector('.status-cell').innerHTML = `<span class="status-dot ${dotClass}"></span>${label}`;
+            row.querySelector('.count-cell').textContent = d.count ?? 0;
+            const msgCell = row.querySelector('.msg-cell');
+            msgCell.textContent = d.message || '-';
+            msgCell.title = d.message || '-';
+            const resultButton = row.querySelector('.result-link');
+            resultButton.disabled = false;
+            resultButton.textContent = d.count > 0 ? '查看结果' : '查看详情';
+            const summaryEl = document.getElementById('taskBoardSummary');
+            if (summaryEl) summaryEl.textContent = `${label} · 已抓 ${d.count ?? 0}`;
+        }
+    };
+    evtSource.onerror = () => { /* SSE 偶发断开，浏览器会自动重连 */ };
+}
+
+const EVENT_LABELS = {
+    chat:'弹幕', gift:'礼物', member:'进入直播间', like:'点赞', social:'关注/分享',
+    room_stats:'房间统计', control:'直播状态', fansclub:'粉丝团', comment:'评论', event:'其他事件'
+};
+
+function closeTaskResults() {
+    const modal = document.getElementById('resultModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+function metricText(metrics) {
+    if (!metrics || typeof metrics !== 'object') return '';
+    return Object.entries(metrics)
+        .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+        .slice(0, 6)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(' · ');
+}
+
+function renderTaskResults(payload) {
+    const task = payload.task || {};
+    const summary = payload.summary || {};
+    const stats = summary.stats || {};
+    const live = summary.live || {};
+    const datasets = payload.datasets || {};
+    const isLive = task.platform === 'douyin' && task.mode === 'live';
+    const statusLabel = {completed:'完成', partial:'部分完成', failed:'失败', running:'运行中', pending:'排队中'}[task.status] || task.status;
+    const successText = summary.has_results
+        ? (isLive ? `直播数据采集成功，共保存 ${live.events || 0} 条事件` : `任务已保存 ${summary.record_count || 0} 条结构化记录`)
+        : (task.mode && DOUYIN_WRITE_MODES.has(task.mode) && task.status === 'completed'
+            ? '账号操作已完成，该操作不会产生采集数据'
+            : '任务没有保存到可预览的数据，请结合错误日志检查');
+
+    let html = `
+        <div class="result-outcome ${summary.has_results || task.status === 'completed' ? 'success' : 'empty'}">
+            <div><span class="result-status-dot"></span><strong>${esc(successText)}</strong></div>
+            <span>任务 ${esc(task.task_id || '')} · ${esc(statusLabel || '')}</span>
+        </div>
+        <div class="result-summary-grid">
+            <div><strong>${summary.captured_count || 0}</strong><span>任务计数</span></div>
+            <div><strong>${summary.record_count || 0}</strong><span>入库记录</span></div>
+            <div><strong>${stats.content || 0}</strong><span>内容</span></div>
+            <div><strong>${stats.comment || 0}</strong><span>${isLive ? '直播事件' : '评论 / 事件'}</span></div>
+            <div><strong>${stats.creator || 0}</strong><span>作者</span></div>
+            <div><strong>${stats.media || 0}</strong><span>媒体附件</span></div>
+        </div>`;
+
+    if (isLive) {
+        const eventChips = Object.entries(live.event_types || {}).map(([type, count]) =>
+            `<span>${esc(EVENT_LABELS[type] || type)} <b>${count}</b></span>`
+        ).join('');
+        html += `
+            <section class="result-section live-breakdown">
+                <div class="result-section-title"><h3>直播采集明细</h3><span>商品为 0 不代表直播事件采集失败</span></div>
+                <div class="live-result-grid">
+                    <div><strong>${live.rooms || 0}</strong><span>直播间</span></div>
+                    <div class="${live.products ? '' : 'warn'}"><strong>${live.products || 0}</strong><span>直播商品</span></div>
+                    <div><strong>${live.events || 0}</strong><span>实时事件</span></div>
+                </div>
+                ${eventChips ? `<div class="event-type-chips">${eventChips}</div>` : ''}
+            </section>`;
+    }
+
+    const contents = datasets.content || [];
+    if (contents.length) {
+        html += `<section class="result-section"><div class="result-section-title"><h3>内容 / 房间</h3><span>${contents.length} 条预览</span></div><div class="result-content-list">`;
+        html += contents.map(item => `
+            <article class="result-content-card">
+                ${resultCover(item.cover_url)}
+                <div><span class="result-type">${esc(item.content_type || 'content')}</span><h4>${esc(item.title || item.remote_id || '未命名内容')}</h4>
+                <p>${esc(item.creator_name || '')}</p><small>${esc(metricText(item.metrics))}</small></div>
+            </article>`).join('');
+        html += '</div></section>';
+    }
+
+    const comments = datasets.comment || [];
+    if (comments.length) {
+        html += `<section class="result-section"><div class="result-section-title"><h3>${isLive ? '最近直播事件' : '最近评论'}</h3><span>最多展示 50 条</span></div><div class="result-event-list">`;
+        html += comments.map(item => `
+            <div class="result-event-row">
+                <span class="event-kind">${esc(EVENT_LABELS[item.event_type] || item.event_type || '评论')}</span>
+                <strong>${esc(item.creator_name || '系统事件')}</strong>
+                <p>${esc(item.text || '-')}</p>
+            </div>`).join('');
+        html += '</div></section>';
+    }
+
+    if (!summary.has_results && !(task.mode && DOUYIN_WRITE_MODES.has(task.mode) && task.status === 'completed')) {
+        html += `<div class="result-empty-detail"><strong>没有可展示的数据</strong><p>${esc(task.message || '请检查实时日志中的失败原因。')}</p></div>`;
+    }
+    return html;
+}
+
+async function openTaskResults(taskId) {
+    if (!taskId) return;
+    const modal = document.getElementById('resultModal');
+    const body = document.getElementById('resultModalBody');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    body.innerHTML = '<div class="result-loading">正在读取任务数据…</div>';
+    try {
+        const response = await fetch(`${API}/api/task/${encodeURIComponent(taskId)}/results`);
+        const payload = await response.json();
+        if (!response.ok || payload.code !== 200) throw new Error(payload.msg || '结果读取失败');
+        body.innerHTML = renderTaskResults(payload);
+    } catch (error) {
+        body.innerHTML = `<div class="result-empty-detail"><strong>结果读取失败</strong><p>${esc(error.message || error)}</p></div>`;
+    }
+}
+
+document.querySelectorAll('[data-close-results]').forEach(element => element.addEventListener('click', closeTaskResults));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeTaskResults(); });
+
+function appendLog(msg, cls) {
+    const logWin = document.getElementById('log-window');
+    const line = document.createElement('div');
+    line.className = cls || 'log-info';
+    line.textContent = msg;
+    logWin.appendChild(line);
+    logWin.scrollTop = logWin.scrollHeight;
+}
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+    if (currentTaskId) window.location.href = API + '/api/download/' + currentTaskId;
+});
+
+// ---------- 数据展示 ----------
+let currentDataViewMode = 'gallery';
+
+function setDataViewMode(mode) {
+    currentDataViewMode = mode;
+    const gBtn = document.getElementById('viewGalleryBtn');
+    const tBtn = document.getElementById('viewTableBtn');
+    const gWrap = document.getElementById('dataGalleryWrap');
+    const tWrap = document.getElementById('dataTableWrap');
+    if (gBtn) gBtn.classList.toggle('active', mode === 'gallery');
+    if (tBtn) tBtn.classList.toggle('active', mode === 'table');
+    if (gWrap) gWrap.style.display = mode === 'gallery' ? '' : 'none';
+    if (tWrap) tWrap.style.display = mode === 'table' ? '' : 'none';
+}
+
+function selectDatasetStat(ds) {
+    const sel = document.getElementById('dataDataset');
+    if (sel) {
+        sel.value = ds;
+        sel.dispatchEvent(new Event('change'));
+    }
+}
+
+async function loadDataStats() {
+    try {
+        const params = new URLSearchParams({
+            platform: document.getElementById('dataPlatform').value,
+            task_id: document.getElementById('dataTask').value,
+        });
+        const res = await fetch(API + '/api/entities/stats?' + params).then(r => r.json());
+        const s = res.stats || {};
+        const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? 0; };
+        setNum('statCountContent', s.content ?? 0);
+        setNum('statCountComment', s.comment ?? 0);
+        setNum('statCountCreator', s.creator ?? 0);
+        setNum('statCountMedia', s.media ?? 0);
+    } catch (_) {}
+}
+
+async function loadData(page) {
+    currentPage = page || currentPage;
+    const dataset = document.getElementById('dataDataset').value;
+    document.querySelectorAll('#dataStatsStrip .data-stat-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dataset === dataset);
+    });
+    loadDataStats();
+    const params = new URLSearchParams({
+        platform: document.getElementById('dataPlatform').value,
+        task_id: document.getElementById('dataTask').value,
+        keyword: document.getElementById('dataKeyword').value,
+        page: currentPage,
+        page_size: document.getElementById('dataPageSize').value,
+    });
+    if (dataset !== 'downloads') params.set('dataset', dataset);
+    const endpoint = dataset === 'downloads' ? '/api/data?' : '/api/entities?';
+    const res = await fetch(API + endpoint + params).then(r => r.json());
+    renderTable(res);
+    renderGallery(res, dataset);
+}
+
+function renderGallery(res, dataset) {
+    const wrap = document.getElementById('dataGalleryWrap');
+    if (!wrap) return;
+    const rows = res.data || [];
+    if (!rows.length) {
+        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;">无匹配数据</div>';
+        return;
+    }
+    wrap.innerHTML = rows.map(r => {
+        const plat = r.platform || r.source || '';
+        const platName = PLATFORM_LABELS[plat] || plat || '未知来源';
+        const cover = publicMediaUrl(r.cover_url || r.avatar_url || r.previewUrl || r.remote_url || '');
+        const isImg = cover && !/\.(mp4|mov|m3u8)(\?|$)/i.test(cover);
+        const title = r.title || r.name || r.text || r.remote_id || r.sourceId || '未命名记录';
+        const desc = r.description || r.bio || (dataset === 'comment' ? '' : (r.text || '')) || '';
+        const author = r.creator_name || r.name || (r.keyword ? `关键词: ${r.keyword}` : '');
+        const tsVal = r.published_ts || r.updated_ts || r.ts;
+        const timeStr = tsVal ? new Date((tsVal > 1e11 ? tsVal : tsVal * 1000)).toLocaleString() : '';
+        const metrics = metricText(r.metrics) || (r.like_count != null ? `点赞: ${r.like_count}` : '');
+        const linkUrl = r.source_url || r.profile_url || r.remote_url || r.previewUrl || r.sourceUrl || '';
+        return `
+            <article class="asset-gallery-card">
+                <div class="asset-card-head">
+                    <span class="asset-plat-pill">${esc(platName)}</span>
+                    <span class="asset-type-pill">${esc(r.content_type || r.media_type || dataset)}</span>
+                </div>
+                ${isImg ? `<div class="asset-card-thumb"><img src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'"></div>` : ''}
+                <div class="asset-card-body">
+                    <h4 class="asset-card-title">${esc(title)}</h4>
+                    ${desc ? `<p class="asset-card-desc">${esc(desc)}</p>` : ''}
+                </div>
+                <footer class="asset-card-foot">
+                    <div class="asset-card-meta">
+                        ${author ? `<span>${esc(author)}</span>` : ''}
+                        ${metrics ? `<small>${esc(metrics)}</small>` : ''}
+                    </div>
+                    <div class="asset-card-actions">
+                        ${timeStr ? `<time>${esc(timeStr)}</time>` : ''}
+                        ${linkUrl ? `<a href="${esc(linkUrl)}" target="_blank" rel="noopener noreferrer">查看源 ↗</a>` : ''}
+                    </div>
+                </footer>
+            </article>
+        `;
+    }).join('');
+}
+
+function renderTable(res) {
+    const rows = res.data || [];
+    const head = document.getElementById('dataHead');
+    const body = document.getElementById('dataBody');
+
+    // 列：已知列优先，未配置字段自动追加（降级策略，仿 stores/data.js:651）
+    const keys = [];
+    const known = Object.keys(TABLE_CONFIG);
+    const sample = rows[0] || {};
+    known.forEach(k => { if (k === 'preview' || k in sample) keys.push(k); });
+    Object.keys(sample).forEach(k => { if (!keys.includes(k) && !['_content','filename'].includes(k)) keys.push(k); });
+
+    head.innerHTML = '<tr>' + keys.map(k => `<th>${TABLE_CONFIG[k]?.label || esc(k)}</th>`).join('') + '</tr>';
+
+    if (!rows.length) {
+        body.innerHTML = '<tr><td class="empty-cell" colspan="' + (keys.length || 1) + '">无数据</td></tr>';
+    } else {
+        body.innerHTML = rows.map(r => '<tr>' + keys.map(k => {
+            const cfg = TABLE_CONFIG[k];
+            const cell = cfg ? cfg.render(r) : displayValue(r[k]);
+            return `<td>${cell}</td>`;
+        }).join('') + '</tr>').join('');
+    }
+
+    document.getElementById('dataInfo').textContent = `共 ${res.total} 条`;
+    document.getElementById('pageInfo').textContent = `${res.page} / ${res.total_pages}`;
+}
+
+function changePage(delta) {
+    loadData(Math.max(1, currentPage + delta));
+}
+
+function exportData(format) {
+    const params = new URLSearchParams({
+        platform: document.getElementById('dataPlatform').value,
+        task_id: document.getElementById('dataTask').value,
+        keyword: document.getElementById('dataKeyword').value,
+        format,
+    });
+    const dataset = document.getElementById('dataDataset').value;
+    if (dataset !== 'downloads') params.set('dataset', dataset);
+    const endpoint = dataset === 'downloads' ? '/api/export?' : '/api/entities/export?';
+    if (format === 'csv') {
+        window.location.href = API + endpoint + params;
+    } else {
+        fetch(API + endpoint + params).then(r => r.json()).then(res => {
+            const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'export.json';
+            a.click();
+            URL.revokeObjectURL(a.href);
+        });
+    }
+}
+
+// 筛选/分页交互
+document.getElementById('dataKeyword').addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => loadData(1), 500);
+});
+document.getElementById('dataDataset').addEventListener('change', () => loadData(1));
+document.getElementById('dataPlatform').addEventListener('change', () => loadData(1));
+document.getElementById('dataTask').addEventListener('change', () => loadData(1));
+document.getElementById('dataPageSize').addEventListener('change', () => loadData(1));
+
+// 初始化
+loadSources();
+loadTasks();
+</script>
+{% if not page_platform or page_platform == 'twitter' %}
+<script src="/static/twitter_publish.js?v={{ asset_version }}" defer></script>
+{% endif %}
+</body>
+</html>

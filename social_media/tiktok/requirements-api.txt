@@ -1,0 +1,6 @@
+# Optional isolated TiktokApis read backend; install into this project's venv.
+beautifulsoup4>=4.12,<5
+curl_cffi>=0.13,<1
+cryptography>=42,<46
+websocket-client>=1.8,<2
+requests>=2.31,<3
