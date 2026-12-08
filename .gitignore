@@ -111,3 +111,7 @@ social_media/xiaohongshu/templates/*
 
 # Required compatibility UI source template
 !social_media/xiaohongshu/templates/index_xhs.html
+
+# README showcase screenshots
+!assets/
+!assets/*.png
