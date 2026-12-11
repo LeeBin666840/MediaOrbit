@@ -29,13 +29,51 @@
 }
 
 .tab-nav.in-topbar .tab-btn {
-  padding: 5px 10px;
+  padding: 5px 9px;
   font-size: 12px;
   white-space: nowrap;
 }
 .tab-nav.in-topbar .tab-btn .mo-svg-ico {
   width: 13px;
   height: 13px;
+}
+
+/* 防止 1440px 桌面宽度下顶栏左侧按钮、中间 Tab 与右侧搜索框互相挤压重叠 */
+.top-header.ch-ws-topbar {
+  gap: 10px;
+}
+.ch-ws-topbar-left,
+.ch-ws-topbar-right,
+.mac-header-right {
+  flex-shrink: 0;
+  gap: 6px;
+}
+.ch-ws-top-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ch-ws-health-pill {
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.header-quick-jump {
+  width: 176px;
+}
+.header-quick-jump:focus-within {
+  width: 220px;
+}
+@media (max-width: 1460px) {
+  .header-quick-jump {
+    width: 148px;
+  }
+  .ch-ws-top-btn {
+    padding: 5px 8px;
+  }
+  .tab-nav.in-topbar .tab-btn {
+    padding: 5px 8px;
+  }
 }
 
 /* 强化主提交按钮的平台微光投影 */
