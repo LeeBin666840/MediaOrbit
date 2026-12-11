@@ -1,0 +1,352 @@
+/**
+ * 解决问题：承载 MediaOrbit 保网感精修视觉增强层（线性 SVG 对齐、平台主按钮微光、克制磨砂导出按钮、
+ * 折叠式平台切换胶囊及无封面数据资产卡片的极光网格占位与中文互动条），避免继续膨胀原本已 2870 行的 app.css。
+ * 整体位置：core/static/ui_refined.css，紧随 app.css 之后由 core/templates/index.html 与 index_data.html 引入。
+ * 设计取舍：只覆盖精修层所需选择器，完全沿用 app.css 的 CSS 变量（--accent / --accent-soft / --accent-border）。
+ */
+
+.mo-svg-ico {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.ch-ws-nav-ico .mo-svg-ico {
+  width: 14px;
+  height: 14px;
+}
+
+.ch-ws-top-btn,
+.tab-btn,
+.view-switch-btn,
+.ch-ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.tab-nav.in-topbar .tab-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tab-nav.in-topbar .tab-btn .mo-svg-ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* 强化主提交按钮的平台微光投影 */
+.primary-btn {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover, var(--accent)) 100%);
+  box-shadow:
+    0 10px 26px -8px var(--accent-border),
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.primary-btn:hover {
+  box-shadow:
+    0 14px 32px -6px var(--accent-border),
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  transform: translateY(-1px);
+}
+
+/* 将刺眼纯绿导出按钮统一为克制高级的磨砂玻璃质感 */
+.success-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 245, 247, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+.success-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  filter: none;
+}
+.success-btn .export-csv-ico { color: #34d399; }
+.success-btn .export-json-ico { color: #38bdf8; }
+
+/* 表单区紧凑平台切换胶囊（去重左侧栏 13 平台矩阵，默认收起、点选即展） */
+.platform-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.platform-compact-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.platform-compact-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.platform-compact-current strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.platform-compact-current small {
+  font-size: 11.5px;
+  color: rgba(245, 245, 247, 0.48);
+}
+.platform-compact-toggle {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.platform-compact-toggle:hover {
+  filter: brightness(1.12);
+}
+.platform-compact-drawer {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(14, 14, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 空态精致引导 */
+.mo-empty-guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  color: rgba(245, 245, 247, 0.48);
+  font-size: 12.5px;
+}
+
+/* 精修数据资产画廊卡片：无封面极光网格占位 + 中文矢量互动条 */
+.asset-gallery-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012)),
+    rgba(22, 22, 30, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.asset-gallery-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.asset-card-thumb {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #101119;
+  overflow: hidden;
+}
+.asset-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.asset-gallery-card:hover .asset-card-thumb img {
+  transform: scale(1.03);
+}
+.asset-card-placeholder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background:
+    radial-gradient(240px 150px at 82% 16%, var(--card-accent-soft, rgba(56, 189, 248, 0.22)), transparent 72%),
+    radial-gradient(220px 140px at 14% 88%, rgba(255, 255, 255, 0.06), transparent 72%),
+    #11121a;
+}
+.asset-placeholder-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.48;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.asset-play-badge {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 26px -6px var(--card-accent-soft, rgba(56, 189, 248, 0.4));
+  transition: transform 0.25s ease;
+}
+.asset-play-badge .mo-svg-ico {
+  width: 18px;
+  height: 18px;
+}
+.asset-gallery-card:hover .asset-play-badge {
+  transform: scale(1.08);
+}
+.asset-placeholder-hint {
+  position: relative;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.72);
+  background: rgba(8, 8, 13, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+.asset-thumb-plat-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--card-accent, var(--accent));
+  background: rgba(10, 10, 16, 0.74);
+  border: 1px solid var(--card-accent-border, var(--accent-border));
+  backdrop-filter: blur(10px);
+}
+.asset-thumb-type-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-family: Consolas, monospace;
+  color: rgba(245, 245, 247, 0.8);
+  background: rgba(10, 10, 16, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+}
+.asset-card-body {
+  padding: 14px 16px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.asset-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.asset-card-author-row {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(245, 245, 247, 0.52);
+}
+.asset-author-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asset-card-time {
+  flex-shrink: 0;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.42);
+}
+.asset-card-foot {
+  padding: 11px 16px 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.015);
+}
+.asset-metric-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: rgba(245, 245, 247, 0.82);
+}
+.asset-metric-bar.is-empty {
+  color: rgba(245, 245, 247, 0.42);
+  font-size: 11.5px;
+}
+.asset-metric-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.metric-ico-like { color: #fb7185; }
+.metric-ico-comment { color: #7dd3fc; }
+.metric-ico-share { color: #34d399; }
+.metric-ico-collect { color: #fbbf24; }
+.metric-ico-view { color: #a78bfa; }
+.asset-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+.asset-source-link:hover {
+  filter: brightness(1.15);
+}

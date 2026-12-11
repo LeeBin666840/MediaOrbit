@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title | default('自媒体素材采集控制台') }}</title>
-    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v4">
-    <script src="/static/universe.js?v={{ asset_version }}_v4" defer></script>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v5">
+    <link rel="stylesheet" href="/static/ui_refined.css?v={{ asset_version }}_v5">
+    <script src="/static/universe.js?v={{ asset_version }}_v5" defer></script>
+    <script src="/static/ui_refined.js?v={{ asset_version }}_v5" defer></script>
 </head>
 <body class="workspace-page workspace-{{ page_platform if page_platform else 'all' }}"
       data-locked-platform="{{ page_platform | default('') }}">
@@ -49,13 +51,13 @@
         </div>
 
         <div class="tab-nav">
-            <button class="tab-btn active" data-tab="crawl" onclick="switchTab('crawl')">采集</button>
+            <button class="tab-btn active" data-tab="crawl" onclick="switchTab('crawl')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>采集</span></button>
             {% if not page_platform or page_platform == 'twitter' %}
             <button class="tab-btn" id="tab-publish-btn" data-tab="publish" onclick="switchTab('publish')" {% if not page_platform %}style="display:none;"{% endif %}>发布 / Thread</button>
             {% endif %}
-            <button class="tab-btn" id="tab-data-btn" data-tab="data" onclick="switchTab('data')">🗂 数据资产</button>
-            <button class="tab-btn" id="tab-health-btn" data-tab="health" onclick="switchTab('health')">🛡️ 账号健康与补登</button>
-            <button class="tab-btn" id="tab-ops-btn" data-tab="ops" onclick="switchTab('ops')">🌐 代理测速与保活</button>
+            <button class="tab-btn" id="tab-data-btn" data-tab="data" onclick="switchTab('data')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>数据资产</span></button>
+            <button class="tab-btn" id="tab-health-btn" data-tab="health" onclick="switchTab('health')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>账号健康</span></button>
+            <button class="tab-btn" id="tab-ops-btn" data-tab="ops" onclick="switchTab('ops')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span>代理保活</span></button>
 
         </div>
 
@@ -178,8 +180,8 @@
                     <div class="muted" style="margin-top:8px;">每次仅允许一个目标，不支持批量执行；发送正文只保留在当前进程内，任务记录不会保存明文。</div>
                 </div>
                 <div class="actions-row crawl-submit-bar">
-                    <button id="startBtn" class="primary-btn">🚀 开始采集任务</button>
-                    <button id="downloadBtn" class="ghost-btn" disabled>📦 下载本次任务 ZIP</button>
+                    <button id="startBtn" class="primary-btn"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>开始采集任务</span></button>
+                    <button id="downloadBtn" class="ghost-btn" disabled><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>下载本次任务 ZIP</span></button>
                 </div>
                     </div>
                 </div>
@@ -205,7 +207,7 @@
                                     <col class="col-action">
                                 </colgroup>
                                 <thead><tr><th>关键词 / 目标</th><th>状态</th><th>已抓</th><th>提示</th><th>操作</th></tr></thead>
-                                <tbody id="taskBoard"><tr><td colspan="5" class="empty-cell">尚未提交任务</td></tr></tbody>
+                                <tbody id="taskBoard"><tr><td colspan="5" class="empty-cell"><div class="mo-empty-guide"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span>尚未提交任务 · 在左侧填入关键词或作品直链即可启动</span></div></td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -283,11 +285,11 @@
                     </div>
                     <div class="actions-row" style="margin-top:0; margin-left:auto;">
                         <div class="view-mode-switch" role="group" aria-label="视图模式">
-                            <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')">🖼️ 画廊卡片</button>
-                            <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')">📋 结构化表</button>
+                            <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>画廊卡片</span></button>
+                            <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg><span>结构化表</span></button>
                         </div>
-                        <button class="success-btn small" onclick="exportData('csv')">导出 CSV</button>
-                        <button class="success-btn small" onclick="exportData('json')">导出 JSON</button>
+                        <button class="success-btn small" onclick="exportData('csv')"><svg class="mo-svg-ico export-csv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>导出 CSV</span></button>
+                        <button class="success-btn small" onclick="exportData('json')"><svg class="mo-svg-ico export-json-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/></svg><span>导出 JSON</span></button>
                         <button class="ghost-btn small" onclick="loadData(1)">刷新</button>
                     </div>
                 </div>
@@ -316,16 +318,16 @@
             <div class="panel" id="health-matrix">
                 <div class="panel-header" style="flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h2 style="margin:0 0 4px;">🛡️ 全平台账号登录态健康矩阵与一键补登</h2>
+                        <h2 style="margin:0 0 4px;">全平台账号登录态健康矩阵与一键补登</h2>
                         <div class="muted" id="wsHealthSummaryText">正在巡检本地 .env、cookie.txt 与 Chromium 持久化登录态...</div>
                     </div>
                     <div class="ch-filter-bar" id="wsHealthFilterBar">
                         <button type="button" class="ch-filter-pill active" data-filter="all">全部 (13)</button>
-                        <button type="button" class="ch-filter-pill" data-filter="healthy">✅ 在线</button>
-                        <button type="button" class="ch-filter-pill" data-filter="warning">⚠️ 预警 / 公开态</button>
-                        <button type="button" class="ch-filter-pill" data-filter="expired">❌ 已过期</button>
-                        <button type="button" class="ch-filter-pill" data-filter="cn">🇨🇳 国内</button>
-                        <button type="button" class="ch-filter-pill" data-filter="global">🌍 海外</button>
+                        <button type="button" class="ch-filter-pill" data-filter="healthy">在线</button>
+                        <button type="button" class="ch-filter-pill" data-filter="warning">预警 / 公开态</button>
+                        <button type="button" class="ch-filter-pill" data-filter="expired">已过期</button>
+                        <button type="button" class="ch-filter-pill" data-filter="cn">国内</button>
+                        <button type="button" class="ch-filter-pill" data-filter="global">海外</button>
                     </div>
                 </div>
                 <div class="ch-health-grid" id="wsHealthGrid">
@@ -340,10 +342,10 @@
                 <div class="panel">
                     <div class="panel-header">
                         <div>
-                            <h2 style="margin:0 0 4px;">🌐 海外代理连通性一键测速</h2>
+                            <h2 style="margin:0 0 4px;">海外代理连通性一键测速</h2>
                             <div class="muted">并发探测代理出口 IP 与 5 大海外社媒 + B 站直连基准的 TLS 延迟</div>
                         </div>
-                        <button type="button" class="ch-ws-btn primary" id="runProxyProbeBtn">🚀 一键全节点测速</button>
+                        <button type="button" class="ch-ws-btn primary" id="runProxyProbeBtn"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>一键全节点测速</span></button>
                     </div>
                     <div class="ch-proxy-summary">
                         <span>代理通道：<strong id="proxyAddrVal">检测中...</strong></span>
@@ -483,6 +485,8 @@ function choiceButton(label, value, selected, onClick, extraClass = '') {
     return button;
 }
 
+let platformPickerExpanded = false;
+
 function renderPlatformButtons() {
     const container = document.getElementById('platformButtons');
     const select = document.getElementById('platform');
@@ -492,6 +496,33 @@ function renderPlatformButtons() {
     const others = sources.map(source => source.platform).filter(id => !assigned.has(id));
     if (others.length) groups.push({label:'其他平台', ids:others});
     container.innerHTML = '';
+
+    // 精修去重：左侧栏已常驻 13 平台矩阵，表单内默认收起为一行当前平台切换胶囊，释放空间给目标输入与参数卡
+    const curId = select.value;
+    const curName = PLATFORM_LABELS[curId] || (sourceMap[curId] && sourceMap[curId].display_name) || curId || '选择平台';
+    const curBrand = PLATFORM_COLORS[curId] || ['#0a84ff', '#ffffff'];
+
+    const compactBar = document.createElement('div');
+    compactBar.className = 'platform-compact-bar';
+    compactBar.innerHTML = `
+        <div class="platform-compact-current">
+            <span class="platform-compact-dot" style="background:${curBrand[0]};box-shadow:0 0 10px ${curBrand[0]}99;"></span>
+            <strong>${esc(curName)}</strong>
+            <small>也可直接从左侧 13 平台矩阵切换</small>
+        </div>
+        <button type="button" class="platform-compact-toggle">${platformPickerExpanded ? '收起平台列表' : '快速切换平台 ▾'}</button>
+    `;
+    const toggleBtn = compactBar.querySelector('.platform-compact-toggle');
+    toggleBtn.addEventListener('click', () => {
+        platformPickerExpanded = !platformPickerExpanded;
+        renderPlatformButtons();
+    });
+    container.appendChild(compactBar);
+
+    if (!platformPickerExpanded) return;
+
+    const drawer = document.createElement('div');
+    drawer.className = 'platform-compact-drawer';
     groups.forEach(group => {
         const available = group.ids.map(id => sourceMap[id]).filter(Boolean);
         if (!available.length) return;
@@ -509,6 +540,7 @@ function renderPlatformButtons() {
                 select.value === source.platform,
                 () => {
                     select.value = source.platform;
+                    platformPickerExpanded = false;
                     select.dispatchEvent(new Event('change'));
                 },
             );
@@ -521,8 +553,9 @@ function renderPlatformButtons() {
             buttons.appendChild(button);
         });
         row.append(groupLabel, buttons);
-        container.appendChild(row);
+        drawer.appendChild(row);
     });
+    container.appendChild(drawer);
 }
 
 function renderModeGroupButtons() {
@@ -1448,45 +1481,14 @@ function renderGallery(res, dataset) {
     if (!wrap) return;
     const rows = res.data || [];
     if (!rows.length) {
-        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;">无匹配数据</div>';
+        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;"><div class="mo-empty-guide"><span>暂无匹配的数据资产 · 调整筛选条件或完成采集后将自动归档至此</span></div></div>';
         return;
     }
-    wrap.innerHTML = rows.map(r => {
-        const plat = r.platform || r.source || '';
-        const platName = PLATFORM_LABELS[plat] || plat || '未知来源';
-        const cover = publicMediaUrl(r.cover_url || r.avatar_url || r.previewUrl || r.remote_url || '');
-        const isImg = cover && !/\.(mp4|mov|m3u8)(\?|$)/i.test(cover);
-        const title = r.title || r.name || r.text || r.remote_id || r.sourceId || '未命名记录';
-        const desc = r.description || r.bio || (dataset === 'comment' ? '' : (r.text || '')) || '';
-        const author = r.creator_name || r.name || (r.keyword ? `关键词: ${r.keyword}` : '');
-        const tsVal = r.published_ts || r.updated_ts || r.ts;
-        const timeStr = tsVal ? new Date((tsVal > 1e11 ? tsVal : tsVal * 1000)).toLocaleString() : '';
-        const metrics = metricText(r.metrics) || (r.like_count != null ? `点赞: ${r.like_count}` : '');
-        const linkUrl = r.source_url || r.profile_url || r.remote_url || r.previewUrl || r.sourceUrl || '';
-        return `
-            <article class="asset-gallery-card">
-                <div class="asset-card-head">
-                    <span class="asset-plat-pill">${esc(platName)}</span>
-                    <span class="asset-type-pill">${esc(r.content_type || r.media_type || dataset)}</span>
-                </div>
-                ${isImg ? `<div class="asset-card-thumb"><img src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'"></div>` : ''}
-                <div class="asset-card-body">
-                    <h4 class="asset-card-title">${esc(title)}</h4>
-                    ${desc ? `<p class="asset-card-desc">${esc(desc)}</p>` : ''}
-                </div>
-                <footer class="asset-card-foot">
-                    <div class="asset-card-meta">
-                        ${author ? `<span>${esc(author)}</span>` : ''}
-                        ${metrics ? `<small>${esc(metrics)}</small>` : ''}
-                    </div>
-                    <div class="asset-card-actions">
-                        ${timeStr ? `<time>${esc(timeStr)}</time>` : ''}
-                        ${linkUrl ? `<a href="${esc(linkUrl)}" target="_blank" rel="noopener noreferrer">查看源 ↗</a>` : ''}
-                    </div>
-                </footer>
-            </article>
-        `;
-    }).join('');
+    if (window.OrbitUI && typeof window.OrbitUI.renderAssetCard === 'function') {
+        wrap.innerHTML = rows.map(r => window.OrbitUI.renderAssetCard(r, dataset, PLATFORM_LABELS)).join('');
+        return;
+    }
+    wrap.innerHTML = rows.map(r => `<article class="asset-gallery-card"><div class="asset-card-body"><h4 class="asset-card-title">${esc(r.title || r.remote_id || '未命名记录')}</h4></div></article>`).join('');
 }
 
 function renderTable(res) {
