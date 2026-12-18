@@ -13,20 +13,20 @@
         <div class="ch-ws-nav-group">
             <div class="ch-ws-nav-label"><span>工作区与运维</span><span>CORE</span></div>
             <a href="/" class="ch-ws-nav-item">
-                <span class="ch-ws-nav-ico">⌂</span>
+                <span class="ch-ws-nav-ico"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
                 <span class="ch-ws-nav-text">星空首页 · 直连下载</span>
             </a>
             <a href="/data" class="ch-ws-nav-item {% if nav == 'data' %}cur{% endif %}">
-                <span class="ch-ws-nav-ico">🗂</span>
+                <span class="ch-ws-nav-ico"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
                 <span class="ch-ws-nav-text">数据与媒体资产</span>
             </a>
             <a href="/xhs#health" class="ch-ws-nav-item" id="sideHealthLink" data-ws-tab-jump="health">
-                <span class="ch-ws-nav-ico">🛡</span>
+                <span class="ch-ws-nav-ico"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
                 <span class="ch-ws-nav-text">账号健康与补登</span>
                 <span class="ch-ws-badge" id="sideHealthSummary">—</span>
             </a>
             <a href="/xhs#ops" class="ch-ws-nav-item" id="sideOpsLink" data-ws-tab-jump="ops">
-                <span class="ch-ws-nav-ico">🌐</span>
+                <span class="ch-ws-nav-ico"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
                 <span class="ch-ws-nav-text">代理测速与保活</span>
             </a>
         </div>
@@ -125,8 +125,8 @@
             <i class="ch-ws-dot" id="topPlatHealthDot"></i>
             <span id="topPlatHealthText">正在检测登录态...</span>
         </div>
-        <button type="button" class="ch-ws-top-btn" id="topReloginBtn" title="一键唤起独立浏览器扫码补登或粘贴 Cookie">🔑 补登<span class="compact-extra"> / Cookie</span></button>
-        <button type="button" class="ch-ws-top-btn emerald" id="topQuickKeepaliveBtn" title="立即执行会话保活探测">💓 保活</button>
+        <button type="button" class="ch-ws-top-btn" id="topReloginBtn" title="一键唤起独立浏览器扫码补登或粘贴 Cookie"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>补登<span class="compact-extra"> / Cookie</span></span></button>
+        <button type="button" class="ch-ws-top-btn emerald" id="topQuickKeepaliveBtn" title="立即执行会话保活探测"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span>保活</span></button>
     </div>
 
     <div class="ch-ws-topbar-center" id="topbarTabSlot" aria-label="工作台主标签切换"></div>
@@ -137,7 +137,7 @@
             <input id="headerQuickInput" type="text" placeholder="粘贴任意链接快速跳转..." aria-label="粘贴链接快速跳转对应平台">
             <span id="headerQuickBadge" class="header-quick-badge" hidden>跳转</span>
         </form>
-        <button type="button" class="ch-ws-top-btn" id="topProxyProbeQuickBtn" title="前往海外代理连通性测速">🌐 <span class="compact-extra">代理</span>测速</button>
+        <button type="button" class="ch-ws-top-btn" id="topProxyProbeQuickBtn" title="前往海外代理连通性测速"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><span><span class="compact-extra">代理</span>测速</span></button>
         <div class="header-online-pill" title="本地采集核心在线">
             <i aria-hidden="true"></i><span>ONLINE</span>
         </div>
@@ -160,8 +160,8 @@
                 <h4>方式一：一键唤起独立浏览器扫码补登（推荐）</h4>
                 <p>系统将使用该平台独立的持久化目录（<code>output/.browser_data/</code>）打开浏览器窗口并自动挂载对应代理。扫码登录后关闭窗口，再点刷新即可。</p>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                    <button type="button" class="ch-ws-btn primary" id="modalLaunchBrowserBtn">🖥️ 打开独立浏览器登录</button>
-                    <button type="button" class="ch-ws-btn" id="modalRefreshAfterBtn">🔄 我已登录，刷新状态</button>
+                    <button type="button" class="ch-ws-btn primary" id="modalLaunchBrowserBtn"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>打开独立浏览器登录</span></button>
+                    <button type="button" class="ch-ws-btn" id="modalRefreshAfterBtn"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>我已登录，刷新状态</span></button>
                 </div>
             </div>
             <div class="ch-modal-box">
@@ -170,7 +170,7 @@
                 <textarea id="modalCookieInput" class="ch-modal-textarea" placeholder="key1=value1; key2=value2; ..."></textarea>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                     <span class="ch-modal-msg" id="modalStatusMsg"></span>
-                    <button type="button" class="ch-ws-btn emerald" id="modalSaveCookieBtn">💾 保存并立即生效</button>
+                    <button type="button" class="ch-ws-btn emerald" id="modalSaveCookieBtn"><svg class="mo-svg-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>保存并立即生效</span></button>
                 </div>
             </div>
         </div>
@@ -405,8 +405,8 @@
                 <div class="ch-acc-msg">${esc(p.detail_message)}</div>
                 <div class="ch-acc-cookies">${okTags}${missTags}</div>
                 <div class="ch-acc-actions">
-                    <button type="button" class="ch-ws-btn sm" data-relogin-plat="${esc(p.platform)}">🔑 补登 / Cookie</button>
-                    <button type="button" class="ch-ws-btn sm" data-ping-plat="${esc(p.platform)}">💓 保活</button>
+                    <button type="button" class="ch-ws-btn sm" data-relogin-plat="${esc(p.platform)}">补登 / Cookie</button>
+                    <button type="button" class="ch-ws-btn sm" data-ping-plat="${esc(p.platform)}">保活探测</button>
                     <a class="ch-ws-btn sm" href="${esc(p.workspace_url)}">工作台 →</a>
                 </div>
             </article>`;
@@ -526,7 +526,7 @@
             const res = await fetch('/api/health/proxy-probe', { method: 'POST' }).then(r => r.json());
             if (res.code === 200 && res.data) renderProxyReport(res.data);
         } finally {
-            if (btn) { btn.disabled = false; btn.textContent = '🚀 一键全节点测速'; }
+            if (btn) { btn.disabled = false; btn.textContent = '一键全节点测速'; }
         }
     }
 

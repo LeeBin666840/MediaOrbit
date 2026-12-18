@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>数据资产 · Social Media Studio</title>
-    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v3">
-    <script src="/static/universe.js?v={{ asset_version }}_v3" defer></script>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}_v5">
+    <link rel="stylesheet" href="/static/ui_refined.css?v={{ asset_version }}_v5">
+    <script src="/static/universe.js?v={{ asset_version }}_v5" defer></script>
+    <script src="/static/ui_refined.js?v={{ asset_version }}_v5" defer></script>
 </head>
 <body class="data-page">
 <canvas id="universe"></canvas>
@@ -96,11 +98,11 @@
                 </div>
                 <div class="actions-row" style="margin-top:0; margin-left:auto;">
                     <div class="view-mode-switch" role="group" aria-label="视图模式">
-                        <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')">🖼️ 画廊卡片</button>
-                        <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')">📋 结构化表</button>
+                        <button type="button" class="view-switch-btn active" id="viewGalleryBtn" onclick="setDataViewMode('gallery')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>画廊卡片</span></button>
+                        <button type="button" class="view-switch-btn" id="viewTableBtn" onclick="setDataViewMode('table')"><svg class="mo-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg><span>结构化表</span></button>
                     </div>
-                    <button class="success-btn small" onclick="exportData('csv')">导出 CSV</button>
-                    <button class="success-btn small" onclick="exportData('json')">导出 JSON</button>
+                    <button class="success-btn small" onclick="exportData('csv')"><svg class="mo-svg-ico export-csv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>导出 CSV</span></button>
+                    <button class="success-btn small" onclick="exportData('json')"><svg class="mo-svg-ico export-json-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/></svg><span>导出 JSON</span></button>
                     <button class="ghost-btn small" onclick="loadData(1)">刷新</button>
                 </div>
             </div>
@@ -258,45 +260,14 @@ function renderGallery(res, dataset) {
     if (!wrap) return;
     const rows = res.data || [];
     if (!rows.length) {
-        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;">无匹配数据</div>';
+        wrap.innerHTML = '<div class="empty-cell" style="grid-column:1/-1;"><div class="mo-empty-guide"><span>暂无匹配的数据资产 · 调整筛选条件或完成采集后将自动归档至此</span></div></div>';
         return;
     }
-    wrap.innerHTML = rows.map(r => {
-        const plat = r.platform || r.source || '';
-        const platName = PLATFORM_LABELS[plat] || plat || '未知来源';
-        const cover = publicMediaUrl(r.cover_url || r.avatar_url || r.previewUrl || r.remote_url || '');
-        const isImg = cover && !/\.(mp4|mov|m3u8)(\?|$)/i.test(cover);
-        const title = r.title || r.name || r.text || r.remote_id || r.sourceId || '未命名记录';
-        const desc = r.description || r.bio || (dataset === 'comment' ? '' : (r.text || '')) || '';
-        const author = r.creator_name || r.name || (r.keyword ? `关键词: ${r.keyword}` : '');
-        const tsVal = r.published_ts || r.updated_ts || r.ts;
-        const timeStr = tsVal ? new Date((tsVal > 1e11 ? tsVal : tsVal * 1000)).toLocaleString() : '';
-        const metrics = metricText(r.metrics) || (r.like_count != null ? `点赞: ${r.like_count}` : '');
-        const linkUrl = r.source_url || r.profile_url || r.remote_url || r.previewUrl || r.sourceUrl || '';
-        return `
-            <article class="asset-gallery-card">
-                <div class="asset-card-head">
-                    <span class="asset-plat-pill">${esc(platName)}</span>
-                    <span class="asset-type-pill">${esc(r.content_type || r.media_type || dataset)}</span>
-                </div>
-                ${isImg ? `<div class="asset-card-thumb"><img src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'"></div>` : ''}
-                <div class="asset-card-body">
-                    <h4 class="asset-card-title">${esc(title)}</h4>
-                    ${desc ? `<p class="asset-card-desc">${esc(desc)}</p>` : ''}
-                </div>
-                <footer class="asset-card-foot">
-                    <div class="asset-card-meta">
-                        ${author ? `<span>${esc(author)}</span>` : ''}
-                        ${metrics ? `<small>${esc(metrics)}</small>` : ''}
-                    </div>
-                    <div class="asset-card-actions">
-                        ${timeStr ? `<time>${esc(timeStr)}</time>` : ''}
-                        ${linkUrl ? `<a href="${esc(linkUrl)}" target="_blank" rel="noopener noreferrer">查看源 ↗</a>` : ''}
-                    </div>
-                </footer>
-            </article>
-        `;
-    }).join('');
+    if (window.OrbitUI && typeof window.OrbitUI.renderAssetCard === 'function') {
+        wrap.innerHTML = rows.map(r => window.OrbitUI.renderAssetCard(r, dataset, PLATFORM_LABELS)).join('');
+        return;
+    }
+    wrap.innerHTML = rows.map(r => `<article class="asset-gallery-card"><div class="asset-card-body"><h4 class="asset-card-title">${esc(r.title || r.remote_id || '未命名记录')}</h4></div></article>`).join('');
 }
 
 function changePage(d){ loadData(Math.max(1, currentPage + d)); }
