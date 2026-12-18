@@ -5,7 +5,7 @@ social_media.xiaohongshu.adapter
 import os
 from core.base import AbstractCrawler, CrawlerContext, PlatformCapabilities
 from core.registry import register
-from core.indexing import index_files
+from core.indexing import media_snapshot, index_files
 from common.input_normalizer import normalize_platform_input, public_xhs_url
 
 
@@ -28,6 +28,7 @@ class XhsCrawler(AbstractCrawler):
         return True
 
     def run(self, ctx: CrawlerContext) -> int:
+        before = media_snapshot(ctx.output_dir)
         from social_media.xiaohongshu.collector import XhsBrowserCollector
 
         if ctx.login_type == "configured_cookie":
@@ -68,7 +69,7 @@ class XhsCrawler(AbstractCrawler):
             )
             safe = os.path.basename(ctx.output_dir)
             index_files(self.platform, ctx.output_dir, f"{self.platform}/{safe}",
-                        ctx.task_id, public_keyword, ctx.emit_log)
+                        ctx.task_id, public_keyword, ctx.emit_log, before=before)
             ctx.emit_log("INFO", f"创作者主页采集完成：笔记 {note_count} 篇 / 图片 {image_count} 张")
             return image_count
         if mode != "search":
@@ -82,5 +83,5 @@ class XhsCrawler(AbstractCrawler):
         # 原爬虫只写文件,补索引供展示页
         safe = os.path.basename(ctx.output_dir)
         index_files(self.platform, ctx.output_dir, f"{self.platform}/{safe}",
-                    ctx.task_id, public_keyword, ctx.emit_log)
+                    ctx.task_id, public_keyword, ctx.emit_log, before=before)
         return count or 0

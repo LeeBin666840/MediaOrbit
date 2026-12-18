@@ -94,9 +94,7 @@ class KuaishouCrawler(AbstractCrawler):
 
     async def search(self):
         utils.logger.info("[KuaishouCrawler.search] Begin search kuaishou keywords")
-        ks_limit_count = 20  # kuaishou limit page fixed value
-        if config.CRAWLER_MAX_NOTES_COUNT < ks_limit_count:
-            config.CRAWLER_MAX_NOTES_COUNT = ks_limit_count
+        max_count = config.CRAWLER_MAX_NOTES_COUNT
         start_page = config.START_PAGE
         for keyword in config.KEYWORDS.split(","):
             search_session_id = ""
@@ -104,14 +102,9 @@ class KuaishouCrawler(AbstractCrawler):
             utils.logger.info(
                 f"[KuaishouCrawler.search] Current search keyword: {keyword}"
             )
-            page = 1
-            while (
-                page - start_page + 1
-            ) * ks_limit_count <= config.CRAWLER_MAX_NOTES_COUNT:
-                if page < start_page:
-                    utils.logger.info(f"[KuaishouCrawler.search] Skip page: {page}")
-                    page += 1
-                    continue
+            page = max(1, start_page)
+            seen = set()
+            while not max_count or len(seen) < max_count:
                 utils.logger.info(
                     f"[KuaishouCrawler.search] search kuaishou keyword: {keyword}, page: {page}"
                 )
@@ -121,22 +114,22 @@ class KuaishouCrawler(AbstractCrawler):
                     pcursor=str(page),
                     search_session_id=search_session_id,
                 )
-                if not videos_res:
-                    utils.logger.error(
-                        f"[KuaishouCrawler.search] search info by keyword:{keyword} not found data"
-                    )
-                    continue
-
-                vision_search_photo: Dict = videos_res.get("visionSearchPhoto")
-                if vision_search_photo.get("result") != 1:
-                    utils.logger.error(
-                        f"[KuaishouCrawler.search] search info by keyword:{keyword} not found data "
-                    )
-                    continue
-                search_session_id = vision_search_photo.get("searchSessionId", "")
-                for video_detail in vision_search_photo.get("feeds"):
-                    video_id_list.append(video_detail.get("photo", {}).get("id"))
+                search = (videos_res or {}).get("visionSearchPhoto") or {}
+                if search.get("result") != 1:
+                    utils.logger.warning("Kuaishou search failed on page %s", page)
+                    break
+                search_session_id = search.get("searchSessionId", "")
+                for video_detail in search.get("feeds") or []:
+                    video_id = (video_detail.get("photo") or {}).get("id")
+                    if not video_id or video_id in seen:
+                        continue
+                    seen.add(video_id)
+                    video_id_list.append(video_id)
                     await kuaishou_store.update_kuaishou_video(video_item=video_detail)
+                    if max_count and len(seen) >= max_count:
+                        break
+                if not video_id_list:
+                    break
 
                 # batch fetch video comments
                 page += 1
@@ -351,6 +344,7 @@ class KuaishouCrawler(AbstractCrawler):
                 user_id=user_id,
                 crawl_interval=random.random(),
                 callback=self.fetch_creator_video_detail,
+                max_count=config.CRAWLER_MAX_NOTES_COUNT,
             )
 
             video_ids = [

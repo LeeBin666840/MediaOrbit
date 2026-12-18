@@ -9,6 +9,7 @@ import time
 from loguru import logger
 from PIL import Image
 import requests
+from common.media_file import save_chunks
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -244,6 +245,7 @@ def run_instagram_scraper(url: str, max_items: int | None = None) -> int:
 
         page = 0
         cursor = None
+        seen_cursors = set()
         processed_codes = set()
         global_index = 1
 
@@ -321,7 +323,8 @@ def run_instagram_scraper(url: str, max_items: int | None = None) -> int:
                 logger.success(f'当前获取到的下一页游标值为：{next_cursor}')
                 has_next_page = page_info.get('has_next_page', False)
 
-                if cursor and next_cursor == cursor:
+                seen_cursors.add(cursor)
+                if next_cursor and next_cursor in seen_cursors:
                     logger.error(f"游标卡死未变！当前游标: {cursor}")
                     break
 
@@ -400,8 +403,7 @@ def run_instagram_scraper(url: str, max_items: int | None = None) -> int:
                                     )
                                     filepath = os.path.join(save_dir, filename)
 
-                                    with open(filepath, "wb") as f:
-                                        f.write(img_res.content)
+                                    save_chunks(filepath, (img_res.content,))
 
                                     logger.success(f"已保存[{global_index}]: {filename} | 大小: {file_kb:.1f} KB")
                                     global_index += 1

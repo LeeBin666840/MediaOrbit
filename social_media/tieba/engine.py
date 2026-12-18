@@ -78,17 +78,14 @@ class TieBaCrawler(AbstractCrawler):
         """
         utils.logger.info("[BaiduTieBaCrawler.search] Begin search baidu tieba keywords")
         tieba_limit_count = 10  # tieba limit page fixed value
-        max_notes_count = max(config.CRAWLER_MAX_NOTES_COUNT, tieba_limit_count)
+        max_notes_count = config.CRAWLER_MAX_NOTES_COUNT
         start_page = config.START_PAGE
         for keyword in config.KEYWORDS.split(","):
             source_keyword_var.set(keyword)
             utils.logger.info(f"[BaiduTieBaCrawler.search] Current search keyword: {keyword}")
-            page = 1
-            while (page - start_page + 1) * tieba_limit_count <= max_notes_count:
-                if page < start_page:
-                    utils.logger.info(f"[BaiduTieBaCrawler.search] Skip page {page}")
-                    page += 1
-                    continue
+            page = max(1, start_page)
+            seen = set()
+            while not max_notes_count or len(seen) < max_notes_count:
                 try:
                     utils.logger.info(f"[BaiduTieBaCrawler.search] search tieba keyword: {keyword}, page: {page}")
                     notes_list: List[TiebaNote] = await self.tieba_client.get_notes_by_keyword(
@@ -102,7 +99,13 @@ class TieBaCrawler(AbstractCrawler):
                         utils.logger.info(f"[BaiduTieBaCrawler.search] Search note list is empty")
                         break
                     utils.logger.info(f"[BaiduTieBaCrawler.search] Note list len: {len(notes_list)}")
-                    await self.get_specified_notes(note_id_list=[note_detail.note_id for note_detail in notes_list])
+                    ids = list(dict.fromkeys(note.note_id for note in notes_list if note.note_id not in seen))
+                    if not ids:
+                        break
+                    if max_notes_count:
+                        ids = ids[:max_notes_count - len(seen)]
+                    seen.update(ids)
+                    await self.get_specified_notes(note_id_list=ids)
                     page += 1
                 except Exception as ex:
                     utils.logger.error(
@@ -116,12 +119,13 @@ class TieBaCrawler(AbstractCrawler):
 
         """
         tieba_limit_count = 50
-        max_notes_count = max(config.CRAWLER_MAX_NOTES_COUNT, tieba_limit_count)
+        max_notes_count = config.CRAWLER_MAX_NOTES_COUNT
         for tieba_name in config.TIEBA_NAME_LIST:
             utils.logger.info(
                 f"[BaiduTieBaCrawler.get_specified_tieba_notes] Begin get tieba name: {tieba_name}")
             page_number = 0
-            while page_number <= max_notes_count:
+            seen = set()
+            while not max_notes_count or len(seen) < max_notes_count:
                 note_list: List[TiebaNote] = await self.tieba_client.get_notes_by_tieba_name(
                     tieba_name=tieba_name,
                     page_num=page_number
@@ -133,7 +137,13 @@ class TieBaCrawler(AbstractCrawler):
 
                 utils.logger.info(
                     f"[BaiduTieBaCrawler.get_specified_tieba_notes] tieba name: {tieba_name} note list len: {len(note_list)}")
-                await self.get_specified_notes([note.note_id for note in note_list])
+                ids = list(dict.fromkeys(note.note_id for note in note_list if note.note_id not in seen))
+                if not ids:
+                    break
+                if max_notes_count:
+                    ids = ids[:max_notes_count - len(seen)]
+                seen.update(ids)
+                await self.get_specified_notes(ids)
                 page_number += tieba_limit_count
 
     async def get_specified_notes(self, note_id_list: Optional[List[str]] = None):

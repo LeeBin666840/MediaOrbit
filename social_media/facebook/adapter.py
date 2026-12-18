@@ -8,7 +8,7 @@ Facebook adapter。原 run_facebook_scraper 日志走 loguru,落盘目录 output
 import os
 from core.base import AbstractCrawler, CrawlerContext, PlatformCapabilities
 from core.registry import register
-from core.indexing import capture_logs, index_files, OUTPUT_DIR
+from core.indexing import media_snapshot, capture_logs, index_files, OUTPUT_DIR
 
 
 @register
@@ -29,9 +29,10 @@ class FacebookCrawler(AbstractCrawler):
         owner = extract_facebook_owner(ctx.keyword)
         item_dir = os.path.join(OUTPUT_DIR, "facebook.com", owner)
 
+        before = media_snapshot(item_dir)
         with capture_logs(ctx.emit_log, modules=["social_media.facebook.crawler"]):
             count = run_facebook_scraper(ctx.dp, ctx.keyword, item_dir, ctx.max_items)
 
         index_files(self.platform, item_dir, f"facebook.com/{owner}",
-                    ctx.task_id, ctx.keyword, ctx.emit_log)
+                    ctx.task_id, ctx.keyword, ctx.emit_log, before=before)
         return count or 0

@@ -5,7 +5,7 @@ social_media.channels.adapter
 
 import os
 from core.base import AbstractCrawler, CrawlerContext, PlatformCapabilities
-from core.indexing import index_files
+from core.indexing import media_snapshot, index_files
 from core.registry import register
 
 
@@ -30,6 +30,7 @@ class ChannelsCrawler(AbstractCrawler):
         return True
 
     def run(self, ctx: CrawlerContext) -> int:
+        before = media_snapshot(ctx.output_dir)
         from social_media.channels.crawler import apply_configured_cookies, run_channels_scraper
 
         if ctx.login_type == "configured_cookie":
@@ -53,6 +54,6 @@ class ChannelsCrawler(AbstractCrawler):
             f"{self.platform}/{safe}",
             ctx.task_id,
             ctx.keyword,
-            ctx.emit_log,
+            ctx.emit_log, before=before,
         )
         return count

@@ -96,6 +96,7 @@ class TwitterEngine(AsyncCrawler):
     async def search(self, query: str) -> None:
         logger.info("[X] 搜索 Latest：%s", query)
         cursor = ""
+        seen_cursors = {cursor}
         while self.saved_content < config.CRAWLER_MAX_NOTES_COUNT:
             response = self.api.search(query, cursor=cursor, count=min(20, config.CRAWLER_MAX_NOTES_COUNT))
             tweets = extract_tweets(response)
@@ -106,8 +107,9 @@ class TwitterEngine(AsyncCrawler):
                     break
                 await self._save_tweet(tweet)
             next_cursor = extract_cursor(response)
-            if not next_cursor or next_cursor == cursor:
+            if not next_cursor or next_cursor in seen_cursors:
                 break
+            seen_cursors.add(next_cursor)
             cursor = next_cursor
             await asyncio.sleep(0.8)
 
@@ -132,6 +134,7 @@ class TwitterEngine(AsyncCrawler):
         await store.save_user(normalize_user(user))
         user_id = str(user.get("rest_id") or "")
         cursor = ""
+        seen_cursors = {cursor}
         while self.saved_content < config.CRAWLER_MAX_NOTES_COUNT:
             response = self.api.user_timeline(
                 user_id, cursor=cursor,
@@ -147,14 +150,16 @@ class TwitterEngine(AsyncCrawler):
                 if config.ENABLE_GET_COMMENTS and item.get("id"):
                     await self._collect_comments(item["id"])
             next_cursor = extract_cursor(response)
-            if not next_cursor or next_cursor == cursor:
+            if not next_cursor or next_cursor in seen_cursors:
                 break
+            seen_cursors.add(next_cursor)
             cursor = next_cursor
             await asyncio.sleep(0.8)
 
     async def _collect_comments(self, tweet_id: str, *, first_response: dict | None = None) -> None:
         logger.info("[X] 采集推文 %s 的公开评论", tweet_id)
         cursor = ""
+        seen_cursors = {cursor}
         response = first_response
         collected = 0
         seen: set[str] = set()
@@ -177,8 +182,9 @@ class TwitterEngine(AsyncCrawler):
                     break
             collected += await store.save_tweet_comments(comments)
             next_cursor = extract_cursor(response)
-            if not next_cursor or next_cursor == cursor:
+            if not next_cursor or next_cursor in seen_cursors:
                 break
+            seen_cursors.add(next_cursor)
             cursor, response = next_cursor, None
             await asyncio.sleep(0.8)
         logger.info("[X] 推文 %s 已写入评论 %s 条", tweet_id, collected)

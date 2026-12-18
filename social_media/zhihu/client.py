@@ -273,7 +273,9 @@ class ZhiHuClient(AbstractApiClient):
         offset: str = ""
         limit: int = 10
         effective_max = max_count if max_count > 0 else int(getattr(config, "CRAWLER_MAX_COMMENTS_COUNT_SINGLENOTES", 0) or 0)
-        while not is_end and (not effective_max or len(result) < effective_max):
+        seen_offsets = set()
+        while not is_end and offset not in seen_offsets and (not effective_max or len(result) < effective_max):
+            seen_offsets.add(offset)
             root_comment_res = await self.get_root_comments(content.content_id, content.content_type, offset, limit)
             if not root_comment_res:
                 break
@@ -294,13 +296,16 @@ class ZhiHuClient(AbstractApiClient):
             result.extend(comments)
             if effective_max and len(result) >= effective_max:
                 break
-            sub_comments = await self.get_comments_all_sub_comments(content, comments, crawl_interval=crawl_interval, callback=callback)
+            sub_comments = await self.get_comments_all_sub_comments(
+                content, comments, crawl_interval=crawl_interval, callback=callback,
+                remaining=effective_max - len(result) if effective_max else None,
+            )
             result.extend(sub_comments)
             await asyncio.sleep(crawl_interval)
         return result
 
     async def get_comments_all_sub_comments(self, content: ZhihuContent, comments: List[ZhihuComment], crawl_interval: float = 1.0,
-                                            callback: Optional[Callable] = None) -> List[ZhihuComment]:
+                                            callback: Optional[Callable] = None, remaining: Optional[int] = None) -> List[ZhihuComment]:
         """
         获取指定评论下的所有子评论
         Args:
@@ -323,7 +328,9 @@ class ZhiHuClient(AbstractApiClient):
             is_end: bool = False
             offset: str = ""
             limit: int = 10
-            while not is_end:
+            seen_offsets = set()
+            while not is_end and offset not in seen_offsets:
+                seen_offsets.add(offset)
                 child_comment_res = await self.get_child_comments(parment_comment.comment_id, offset, limit)
                 if not child_comment_res:
                     break
@@ -335,10 +342,14 @@ class ZhiHuClient(AbstractApiClient):
                 if not sub_comments:
                     break
 
+                if remaining is not None:
+                    sub_comments = sub_comments[:remaining - len(all_sub_comments)]
                 if callback:
                     await callback(sub_comments)
 
                 all_sub_comments.extend(sub_comments)
+                if remaining is not None and len(all_sub_comments) >= remaining:
+                    return all_sub_comments
                 await asyncio.sleep(crawl_interval)
         return all_sub_comments
 

@@ -444,10 +444,10 @@ class WeiboClient:
             crawler_total_count += len(notes)
             if max_count and len(result) >= max_count:
                 break
-            if not since_id or since_id in seen_cursors:
+            if not since_id or str(since_id) == "0" or since_id in seen_cursors:
                 break
             seen_cursors.add(since_id)
-            total = notes_res.get("cardlistInfo", {}).get("total", 0)
+            total = int(notes_res.get("cardlistInfo", {}).get("total") or 0)
             notes_has_more = bool(since_id) and (not total or total > crawler_total_count)
             if notes_has_more:
                 await asyncio.sleep(max(float(crawl_interval), 0.5))

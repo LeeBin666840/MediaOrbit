@@ -201,6 +201,8 @@ def iter_comments(client: DouyinWebCommentClient, aweme_id: str, *, task_id: str
                   include_sub_comments: bool, max_items: int | None,
                   emit_log: Callable[[str, str], None]) -> Iterator[dict[str, Any]]:
     cursor = 0
+    seen_cursors = {cursor}
+    seen_comments = set()
     total = 0
     reached_limit = lambda: max_items is not None and total >= max_items
     while not reached_limit():
@@ -212,12 +214,14 @@ def iter_comments(client: DouyinWebCommentClient, aweme_id: str, *, task_id: str
             if reached_limit():
                 break
             comment_id = str(item.get("cid") or "")
-            if not comment_id:
+            if not comment_id or comment_id in seen_comments:
                 continue
+            seen_comments.add(comment_id)
             yield _normalized_comment(item, aweme_id=aweme_id, task_id=task_id)
             total += 1
             if include_sub_comments and comment_id and item.get("reply_comment_total"):
                 reply_cursor = 0
+                reply_cursors = {reply_cursor}
                 while not reached_limit():
                     reply_data = client.fetch_reply_page(aweme_id, comment_id, reply_cursor)
                     replies = reply_data.get("comments") or []
@@ -226,8 +230,10 @@ def iter_comments(client: DouyinWebCommentClient, aweme_id: str, *, task_id: str
                     for reply in replies:
                         if reached_limit():
                             break
-                        if not (reply.get("cid") or reply.get("comment_id")):
+                        reply_id = str(reply.get("cid") or reply.get("comment_id") or "")
+                        if not reply_id or reply_id in seen_comments:
                             continue
+                        seen_comments.add(reply_id)
                         yield _normalized_comment(
                             reply, aweme_id=aweme_id, task_id=task_id, parent_id=comment_id,
                         )
@@ -235,8 +241,9 @@ def iter_comments(client: DouyinWebCommentClient, aweme_id: str, *, task_id: str
                     if not reply_data.get("has_more"):
                         break
                     next_cursor = int(reply_data.get("cursor") or 0)
-                    if next_cursor == reply_cursor:
+                    if next_cursor in reply_cursors:
                         break
+                    reply_cursors.add(next_cursor)
                     reply_cursor = next_cursor
                     client.pause()
         progress = f"{total}/{max_items}" if max_items is not None else str(total)
@@ -244,9 +251,10 @@ def iter_comments(client: DouyinWebCommentClient, aweme_id: str, *, task_id: str
         if not data.get("has_more"):
             break
         next_cursor = int(data.get("cursor") or 0)
-        if next_cursor == cursor:
+        if next_cursor in seen_cursors:
             emit_log("WARNING", "[douyin] 评论游标未变化，已停止以避免重复请求")
             break
+        seen_cursors.add(next_cursor)
         cursor = next_cursor
         client.pause()
 

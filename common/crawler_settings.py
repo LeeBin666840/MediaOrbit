@@ -134,9 +134,7 @@ def activate(ctx, platform: str):
         "CDP_HEADLESS": bool(ctx.options.get("headless", False)),
         "ENABLE_CDP_MODE": bool(ctx.options.get("cdp", False)),
         "ENABLE_IP_PROXY": bool(ctx.options.get("use_proxy", False)),
-        # Most upstream endpoints use pages of 10-20; the repository below still
-        # enforces the exact user-facing max_items value.
-        "CRAWLER_MAX_NOTES_COUNT": max(20, int(ctx.max_items)),
+        "CRAWLER_MAX_NOTES_COUNT": max(1, int(ctx.max_items)),
         "CRAWLER_TARGET_COUNT": max(1, int(ctx.max_items)),
         "CRAWLER_MAX_COMMENTS_COUNT_SINGLENOTES": max(1, int(ctx.options.get("max_comments", 200))),
         "ENABLE_GET_COMMENTS": bool(ctx.include_comments),

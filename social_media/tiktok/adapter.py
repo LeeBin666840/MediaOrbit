@@ -8,7 +8,7 @@ import re
 from core.base import AbstractCrawler, CrawlerContext, PlatformCapabilities
 from core.content_repository import ContentRepository
 from core.registry import register
-from core.indexing import capture_logs, index_files, OUTPUT_DIR
+from core.indexing import media_snapshot, capture_logs, index_files, OUTPUT_DIR
 
 
 @register
@@ -67,17 +67,18 @@ class TiktokCrawler(AbstractCrawler):
             if creator:
                 repository.upsert_creator(creator)
 
+        # 实际落盘目录:output/tiktok.com/<username>(username 从 @xxx 提取)
+        match = re.search(r'@([\w.-]+)', ctx.keyword)
+        username = match.group(1) if match else "unknown_user"
+        item_dir = os.path.join(OUTPUT_DIR, "tiktok.com", username)
+        before = media_snapshot(item_dir)
         with capture_logs(ctx.emit_log, modules=["social_media.tiktok.crawler"]):
             count = run_tiktok_scraper(
                 ctx.dp, ctx.keyword, ctx.max_items,
                 on_item=store_item, on_profile_html=store_profile,
             )
 
-        # 实际落盘目录:output/tiktok.com/<username>(username 从 @xxx 提取)
-        match = re.search(r'@([\w.-]+)', ctx.keyword)
-        username = match.group(1) if match else "unknown_user"
-        item_dir = os.path.join(OUTPUT_DIR, "tiktok.com", username)
         index_files(self.platform, item_dir, f"tiktok.com/{username}",
-                    ctx.task_id, ctx.keyword, ctx.emit_log)
+                    ctx.task_id, ctx.keyword, ctx.emit_log, before=before)
         ctx.emit_log("INFO", "[tiktok] 视频、作品指标与作者资料已统一写入数据资产")
         return count or 0

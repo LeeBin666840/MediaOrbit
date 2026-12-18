@@ -107,18 +107,26 @@ class BilibiliCrawler(AbstractCrawler):
     async def search(self, keyword: str) -> None:
         logger.info("[Bilibili] 搜索关键词: %s", keyword)
         page = 1
+        seen = set()
+        page_size = min(20, config.CRAWLER_MAX_NOTES_COUNT)
         while self.saved_content < config.CRAWLER_MAX_NOTES_COUNT:
-            remaining = config.CRAWLER_MAX_NOTES_COUNT - self.saved_content
-            data = self.api.search(keyword, page=page, page_size=min(20, remaining))
+            data = self.api.search(keyword, page=page, page_size=page_size)
             items = [item for item in data.get("result") or [] if item.get("bvid")]
             if not items:
                 break
+            before = len(seen)
             for raw in items:
+                key = raw.get("bvid") or raw.get("aid")
+                if not key or key in seen:
+                    continue
+                seen.add(key)
                 if self.saved_content >= config.CRAWLER_MAX_NOTES_COUNT:
                     break
                 item = await self._save_video(raw)
                 if config.ENABLE_GET_COMMENTS:
                     await self._collect_comments((item.get("View") or {}).get("aid"))
+            if len(seen) == before or self.saved_content >= config.CRAWLER_MAX_NOTES_COUNT:
+                break
             total_pages = _int(data.get("numPages"))
             if total_pages and page >= total_pages:
                 break
@@ -147,20 +155,26 @@ class BilibiliCrawler(AbstractCrawler):
             logger.warning("[Bilibili] UP 主资料接口受限，继续尝试投稿列表: %s", error)
 
         page = 1
+        seen = set()
+        page_size = min(30, config.CRAWLER_MAX_NOTES_COUNT)
         while self.saved_content < config.CRAWLER_MAX_NOTES_COUNT:
-            remaining = config.CRAWLER_MAX_NOTES_COUNT - self.saved_content
-            data = self.api.creator_videos(creator_id, page=page, page_size=min(30, remaining))
+            data = self.api.creator_videos(creator_id, page=page, page_size=page_size)
             items = (data.get("list") or {}).get("vlist") or []
             if not items:
                 break
+            before = len(seen)
             for raw in items:
+                key = raw.get("bvid") or raw.get("aid")
+                if not key or key in seen:
+                    continue
+                seen.add(key)
                 if self.saved_content >= config.CRAWLER_MAX_NOTES_COUNT:
                     break
                 item = await self._save_video(raw)
                 if config.ENABLE_GET_COMMENTS:
                     await self._collect_comments((item.get("View") or {}).get("aid"))
             total = _int((data.get("page") or {}).get("count"))
-            if self.saved_content >= total or len(items) < min(30, remaining):
+            if len(seen) == before or (total and page * page_size >= total) or len(items) < page_size:
                 break
             page += 1
             await self._pause(0.8)
@@ -168,19 +182,25 @@ class BilibiliCrawler(AbstractCrawler):
     async def popular(self) -> None:
         logger.info("[Bilibili] 获取全站热门视频")
         page = 1
+        seen = set()
+        page_size = min(20, config.CRAWLER_MAX_NOTES_COUNT)
         while self.saved_content < config.CRAWLER_MAX_NOTES_COUNT:
-            remaining = config.CRAWLER_MAX_NOTES_COUNT - self.saved_content
-            data = self.api.popular(page=page, page_size=min(20, remaining))
+            data = self.api.popular(page=page, page_size=page_size)
             items = data.get("list") or []
             if not items:
                 break
+            before = len(seen)
             for raw in items:
+                key = raw.get("bvid") or raw.get("aid")
+                if not key or key in seen:
+                    continue
+                seen.add(key)
                 if self.saved_content >= config.CRAWLER_MAX_NOTES_COUNT:
                     break
                 item = await self._save_video(raw)
                 if config.ENABLE_GET_COMMENTS:
                     await self._collect_comments((item.get("View") or {}).get("aid"))
-            if data.get("no_more") or len(items) < min(20, remaining):
+            if len(seen) == before or data.get("no_more") or len(items) < page_size:
                 break
             page += 1
             await self._pause()

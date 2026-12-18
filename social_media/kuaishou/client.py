@@ -191,21 +191,36 @@ class KuaiShouClient(AbstractApiClient):
         result = []
         pcursor = ""
 
-        while pcursor != "no_more" and len(result) < max_count:
+        seen = set()
+        root_ids = set()
+        while pcursor != "no_more" and pcursor not in seen and len(result) < max_count:
+            seen.add(pcursor)
             comments_res = await self.get_video_comments(photo_id, pcursor)
             vision_commen_list = comments_res.get("visionCommentList", {})
             pcursor = vision_commen_list.get("pcursor", "")
-            comments = vision_commen_list.get("rootComments", [])
+            comments = []
+            for root in vision_commen_list.get("rootComments") or []:
+                key = root.get("commentId")
+                if not key or key in root_ids:
+                    continue
+                root_ids.add(key)
+                comments.append(root)
+            if not comments:
+                break
             if len(result) + len(comments) > max_count:
                 comments = comments[: max_count - len(result)]
             if callback:  # 如果有回调函数，就执行回调函数
                 await callback(photo_id, comments)
             result.extend(comments)
+            if len(result) >= max_count:
+                break
             await asyncio.sleep(crawl_interval)
             sub_comments = await self.get_comments_all_sub_comments(
-                comments, photo_id, crawl_interval, callback
+                comments, photo_id, crawl_interval, callback, max_count - len(result)
             )
             result.extend(sub_comments)
+            if not pcursor:
+                break
         return result
 
     async def get_comments_all_sub_comments(
@@ -214,6 +229,7 @@ class KuaiShouClient(AbstractApiClient):
         photo_id,
         crawl_interval: float = 1.0,
         callback: Optional[Callable] = None,
+        remaining: Optional[int] = None,
     ) -> List[Dict]:
         """
         获取指定一级评论下的所有二级评论, 该方法会一直查找一级评论下的所有二级评论信息
@@ -233,29 +249,35 @@ class KuaiShouClient(AbstractApiClient):
 
         result = []
         for comment in comments:
-            sub_comments = comment.get("subComments")
-            if sub_comments and callback:
-                await callback(photo_id, sub_comments)
-
-            sub_comment_pcursor = comment.get("subCommentsPcursor")
-            if sub_comment_pcursor == "no_more":
-                continue
-
-            root_comment_id = comment.get("commentId")
-            sub_comment_pcursor = ""
-
-            while sub_comment_pcursor != "no_more":
-                comments_res = await self.get_video_sub_comments(
-                    photo_id, root_comment_id, sub_comment_pcursor
-                )
-                vision_sub_comment_list = comments_res.get("visionSubCommentList", {})
-                sub_comment_pcursor = vision_sub_comment_list.get("pcursor", "no_more")
-
-                comments = vision_sub_comment_list.get("subComments", {})
-                if callback:
-                    await callback(photo_id, comments)
+            replies = comment.get("subComments") or []
+            cursor = comment.get("subCommentsPcursor")
+            seen = set()
+            seen_ids = set()
+            while True:
+                fresh = []
+                for reply in replies:
+                    key = reply.get("commentId")
+                    if key and key in seen_ids:
+                        continue
+                    seen_ids.add(key)
+                    fresh.append(reply)
+                if remaining is not None:
+                    fresh = fresh[:remaining - len(result)]
+                if fresh and callback:
+                    await callback(photo_id, fresh)
+                result.extend(fresh)
+                if remaining is not None and len(result) >= remaining:
+                    return result
+                if not cursor or cursor == "no_more" or cursor in seen:
+                    break
+                seen.add(cursor)
                 await asyncio.sleep(crawl_interval)
-                result.extend(comments)
+                response = await self.get_video_sub_comments(photo_id, comment["commentId"], cursor)
+                page = response.get("visionSubCommentList") or {}
+                replies = page.get("subComments") or []
+                cursor = page.get("pcursor")
+                if not replies:
+                    break
         return result
 
     async def get_creator_info(self, user_id: str) -> Dict:
@@ -272,6 +294,7 @@ class KuaiShouClient(AbstractApiClient):
         user_id: str,
         crawl_interval: float = 1.0,
         callback: Optional[Callable] = None,
+        max_count: int = 0,
     ) -> List[Dict]:
         """
         获取指定用户下的所有发过的帖子，该方法会一直查找一个用户下的所有帖子信息
@@ -285,7 +308,10 @@ class KuaiShouClient(AbstractApiClient):
         result = []
         pcursor = ""
 
-        while pcursor != "no_more":
+        seen = set()
+        ids = set()
+        while pcursor != "no_more" and pcursor not in seen:
+            seen.add(pcursor)
             videos_res = await self.get_video_by_creater(user_id, pcursor)
             if not videos_res:
                 utils.logger.error(
@@ -296,15 +322,27 @@ class KuaiShouClient(AbstractApiClient):
             vision_profile_photo_list = videos_res.get("visionProfilePhotoList", {})
             pcursor = vision_profile_photo_list.get("pcursor", "")
 
-            videos = vision_profile_photo_list.get("feeds", [])
+            videos = []
+            for item in vision_profile_photo_list.get("feeds") or []:
+                key = (item.get("photo") or {}).get("id")
+                if not key or key in ids:
+                    continue
+                ids.add(key)
+                videos.append(item)
+                if max_count and len(ids) >= max_count:
+                    break
+            if not videos:
+                break
             utils.logger.info(
                 f"[KuaiShouClient.get_all_videos_by_creator] got user_id:{user_id} videos len : {len(videos)}"
             )
 
             if callback:
                 await callback(videos)
-            await asyncio.sleep(crawl_interval)
             result.extend(videos)
+            if not pcursor or (max_count and len(result) >= max_count):
+                break
+            await asyncio.sleep(crawl_interval)
         return result
 
 

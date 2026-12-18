@@ -5,7 +5,7 @@ YouTube 频道视频抓取:DrissionPage 扫频道视频链接 → yt-dlp 音画�
 日志走 loguru(由 core.adapter 的 capture_logs 接管到 SSE)。
 统一入口 run_youtube_scraper 供同目录 adapter.py 调用,签名对齐项目爬虫契约。
 
-依赖:yt-dlp(命令行)、FFmpeg(本仓库 ffmpeg-master-latest-win64-gpl)、本机代理 7890。
+依赖 yt-dlp 和 FFmpeg。可通过 YOUTUBE_PROXY 和 FFMPEG_LOCATION 指定代理和工具路径。
 
 yt-dlp --proxy http://127.0.0.1:7890 --ffmpeg-location "<repo>/ffmpeg-master-latest-win64-gpl/.../bin" -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" --merge-output-format mp4 "https://www.youtube.com/watch?v=XkfvR8OIeio"
 """
@@ -13,6 +13,9 @@ import os
 import re
 import time
 import subprocess
+import shutil
+from importlib.util import find_spec
+from tempfile import TemporaryDirectory
 import sys
 from pathlib import Path
 
@@ -24,13 +27,12 @@ import random
 from DrissionPage import ChromiumPage, ChromiumOptions
 from common.paths import OUTPUT_ROOT, PROJECT_ROOT
 
-# 本机代理与 FFmpeg 路径(用户本地配置)。FFMPEG_BIN 抽常量,避免全文重复硬编码绝对路径。
-PROXY = "http://127.0.0.1:7890"
-FFMPEG_BIN = os.path.join(
-    str(PROJECT_ROOT), "ffmpeg-master-latest-win64-gpl",
-    "ffmpeg-master-latest-win64-gpl", "bin",
-)
-FFMPEG_EXE = os.path.join(FFMPEG_BIN, "ffmpeg.exe")
+YTDLP = [sys.executable, "-m", "yt_dlp"] if find_spec("yt_dlp") else ["yt-dlp"]
+PROXY = os.getenv("YOUTUBE_PROXY", os.getenv("YTDLP_PROXY") or "http://127.0.0.1:7890")
+_bundled = PROJECT_ROOT / "ffmpeg-master-latest-win64-gpl" / "ffmpeg-master-latest-win64-gpl" / "bin"
+_ffmpeg = Path(os.getenv("FFMPEG_LOCATION") or shutil.which("ffmpeg") or _bundled)
+FFMPEG_EXE = str(_ffmpeg if _ffmpeg.is_file() else _ffmpeg / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg"))
+FFMPEG_BIN = str(Path(FFMPEG_EXE).parent)
 
 
 def get_video_links(dp, channel_url, max_count=5):
@@ -42,7 +44,7 @@ def get_video_links(dp, channel_url, max_count=5):
     dp.get(channel_url)
     time.sleep(4)
 
-    video_links = set()
+    video_links = {}
     no_new_data_count = 0  # 防卡死计数器
 
     while len(video_links) < max_count:
@@ -55,12 +57,12 @@ def get_video_links(dp, channel_url, max_count=5):
             href = ele.attr('href')
             if href and ('/watch?v=' in href or '/shorts/' in href):
                 full_url = href if href.startswith('http') else f"https://www.youtube.com{href}"
-                video_links.add(full_url)
+                video_links.setdefault(extract_youtube_id(full_url) or full_url, full_url)
 
                 # 达标刹车
                 if len(video_links) >= max_count:
                     logger.info(f"🎯 成功达到目标数量: {max_count} 个！")
-                    return list(video_links)
+                    return list(video_links.values())
 
         # 2. 检查是否有新数据进账
         if len(video_links) == current_count:
@@ -88,7 +90,7 @@ def get_video_links(dp, channel_url, max_count=5):
         # 给足页面发送请求和渲染新 DOM 节点的时间
         time.sleep(2.0)
 
-    return list(video_links)
+    return list(video_links.values())
 
 
 def safe_video_stem(text, max_len=40):
@@ -113,7 +115,9 @@ def find_existing_video(save_dir, video_id):
         if not name.lower().endswith('.mp4') or name.startswith('_'):
             continue
         if re.match(rf'^\d+_{re.escape(token)}(?:_|$)', name[:-4]):
-            return os.path.join(save_dir, name)
+            path = os.path.join(save_dir, name)
+            if os.path.isfile(path) and os.path.getsize(path):
+                return path
     return None
 
 
@@ -133,7 +137,7 @@ def sanitize_filename(name):
 def get_video_title(video_url):
     """通过 yt-dlp 快速获取真实的视频标题 (带身份验证)"""
     cmd = [
-        "yt-dlp",
+        *YTDLP,
         "--proxy", PROXY,
         "--ffmpeg-location", FFMPEG_BIN,
         "--retries", "5",
@@ -166,66 +170,27 @@ def download_and_mux_manually(video_url, output_dir, index=1):
         logger.info(f"⏭️ 视频已存在，跳过下载: {os.path.basename(existing)}")
         return existing
 
-    # 1. 提取安全的标题
+    # 提取标题
     title = get_video_title(video_url)
     out_name = build_video_filename(index, vid, title)
     out_path = os.path.join(output_dir, out_name)
 
-    # 临时切片以下划线前缀, index_files 会跳过
-    v_path = os.path.join(output_dir, f"_tmp_{vid}.mp4")
-    a_path = os.path.join(output_dir, f"_tmp_{vid}.mp3")
-
-    logger.info(f"准备处理: {out_name}")
-
-    # 2. 下载无声纯画面流 (MP4)
-    logger.info("正在拉取纯视频流 (请观察终端输出进度)...")
-    cmd_video = [
-        "yt-dlp",
-        "--proxy", PROXY,
-        "--ffmpeg-location", FFMPEG_BIN,
-        "--retries", "5",
-        "--fragment-retries", "5",
-        "-f", "bestvideo[ext=mp4]",
-        "-o", v_path,
-        video_url,
-    ]
-    subprocess.run(cmd_video)
-
-    # 3. 下载音频流并强制提取为 MP3
-    logger.info("🎵 正在拉取并转换音频流(MP3)...")
-    cmd_audio = [
-        "yt-dlp",
-        "--proxy", PROXY,
-        "--ffmpeg-location", FFMPEG_BIN,
-        "--retries", "5",
-        "--fragment-retries", "5",
-        "-f", "bestaudio",
-        "-x", "--audio-format", "mp3",
-        "-o", a_path,
-        video_url,
-    ]
-    subprocess.run(cmd_audio)
-
-    # 4. 执行你的硬核合成命令
-    if not (os.path.exists(v_path) and os.path.exists(a_path)):
-        logger.error("❌ 音频或视频源文件下载缺失,无法触发合成!(请向上检查 yt-dlp 是否有红色拦截提示)")
-        return None
-
-    logger.info("FFmpeg 合成".center(50, "*"))
-    mux_cmd = f'"{FFMPEG_EXE}" -i "{v_path}" -i "{a_path}" -c:v copy -c:a aac -strict experimental "{out_path}" -y'
-    try:
-        process = subprocess.run(mux_cmd, shell=True, capture_output=True, text=True)
-        if process.returncode == 0 and os.path.exists(out_path):
-            logger.success(f"✅ 合成成功!最终成片: {out_path}")
-            # 扫地僧模式:清理临时文件
-            os.remove(v_path)
-            os.remove(a_path)
-            logger.info("临时音视频切片已清理完毕。")
-            return out_path
-        logger.error(f"❌ FFmpeg 合成失败,错误日志: {process.stderr}")
-    except Exception as e:
-        logger.error(f"❌ 系统调用 FFmpeg 异常: {e}")
-    return None
+    # Keep intermediate streams outside the asset index, even on merge failure.
+    with TemporaryDirectory(dir=output_dir, prefix="_mux_") as tmp:
+        tmp_path = Path(tmp)
+        cmd = [
+            *YTDLP, "--no-playlist", "--proxy", PROXY, "--ffmpeg-location", FFMPEG_BIN,
+            "--retries", "5", "--fragment-retries", "5", "--abort-on-unavailable-fragments",
+            "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/bestvideo+bestaudio/best",
+            "--merge-output-format", "mp4", "--remux-video", "mp4",
+            "-o", str(tmp_path / "video.%(ext)s"), video_url,
+        ]
+        final = tmp_path / "video.mp4"
+        if subprocess.run(cmd).returncode or not final.is_file() or not final.stat().st_size:
+            logger.error("YouTube download or merge failed: {}", vid)
+            return None
+        final.replace(out_path)
+        return out_path
 
 
 def run_youtube_scraper(dp, channel_url, output_dir, max_videos=5):

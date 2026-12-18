@@ -21,6 +21,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import requests
+from common.media_file import save_response
 from loguru import logger
 from DrissionPage import ChromiumPage, ChromiumOptions
 from common.paths import OUTPUT_ROOT, PROJECT_ROOT, browser_data_dir
@@ -463,28 +464,11 @@ def download_direct(url: str, save_path: str, dp, proxies: dict) -> bool:
             if size and size < 200 * 1024:
                 logger.warning(f"直链过小 ({size} bytes), 可能是预览切片")
                 return False
-            os.makedirs(os.path.dirname(save_path), exist_ok=True)
-            with open(save_path, "wb") as f:
-                for chunk in r.iter_content(chunk_size=1024 * 1024):
-                    if chunk:
-                        f.write(chunk)
-        final_size = os.path.getsize(save_path) if os.path.exists(save_path) else 0
-        if final_size < 200 * 1024:
-            try:
-                os.remove(save_path)
-            except OSError:
-                pass
-            logger.warning("下载文件过小, 已丢弃")
-            return False
+            final_size = save_response(r, save_path, minimum=200 * 1024)
         logger.success(f"直链下载成功: {os.path.basename(save_path)} ({final_size / 1024 / 1024:.2f} MB)")
         return True
     except Exception as e:
         logger.warning(f"直链下载失败: {e}")
-        try:
-            if os.path.exists(save_path):
-                os.remove(save_path)
-        except OSError:
-            pass
         return False
 
 

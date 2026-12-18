@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import requests
+from common.media_file import save_response
 from loguru import logger
 
 from common.paths import BROWSER_DATA_ROOT
@@ -173,7 +174,7 @@ def _download_media_file(url: str, output_dir: str, stem: str, ext: str, emit_lo
         return ""
     os.makedirs(output_dir, exist_ok=True)
     target = Path(output_dir) / f"{stem}.{ext}"
-    if target.is_file() and target.stat().st_size > 1024:
+    if target.is_file() and target.stat().st_size > 512:
         return str(target)
     try:
         resp = requests.get(
@@ -185,13 +186,8 @@ def _download_media_file(url: str, output_dir: str, stem: str, ext: str, emit_lo
             timeout=25,
             stream=True,
         )
-        if resp.status_code == 200:
-            with target.open("wb") as fh:
-                for chunk in resp.iter_content(chunk_size=65536):
-                    if chunk:
-                        fh.write(chunk)
-            if target.stat().st_size > 512:
-                return str(target)
+        save_response(resp, target, minimum=513)
+        return str(target)
     except Exception as exc:
         emit_log("WARNING", f"[视频号] 媒体下载跳过 ({stem}): {exc}")
     return ""

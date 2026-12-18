@@ -466,6 +466,7 @@ class UniversalDownloadService:
                 job_id,
                 job.url,
                 self.emit_log,
+                filenames={resolved_path.name},
             )
             # 2) 登记到 SQLite 统一内容仓库，方便在 /data 画廊直接展示
             if self.content_repo is not None:
@@ -507,28 +508,21 @@ class UniversalDownloadService:
 
     @staticmethod
     def _locate_output_file(target_dir: Path, job_id: str, candidates: list[str]) -> Path | None:
-        # 优先按 job_id 前缀在目录中找最新生成的最终文件（避开 .part / .ytdl 临时文件）
-        if target_dir.is_dir():
-            matched = sorted(
-                (
-                    p
-                    for p in target_dir.iterdir()
-                    if p.is_file()
-                    and p.name.startswith(job_id)
-                    and not p.name.endswith((".part", ".ytdl"))
-                ),
-                key=lambda p: p.stat().st_mtime,
-                reverse=True,
-            )
-            if matched:
-                return matched[0]
+        def complete(path):
+            return (path.parent.resolve() == target_dir.resolve()
+                    and path.name.startswith(job_id + "_")
+                    and path.is_file() and path.stat().st_size > 0
+                    and not re.search(r"\.(?:part(?:-Frag\d+)?|ytdl|tmp|temp|json|jpg|png|webp)$"
+                                      r"|\.(?:f\d+[\w-]*|temp|part)\.[^.]+$", path.name, re.I))
+
         for raw in candidates:
-            p = Path(raw)
-            if p.is_file():
-                return p
-            mp4_variant = p.with_suffix(".mp4")
-            if mp4_variant.is_file():
-                return mp4_variant
+            candidate = Path(raw)
+            for path in (candidate, candidate.with_suffix(".mp4")):
+                if complete(path):
+                    return path
+        if target_dir.is_dir():
+            return max((p for p in target_dir.iterdir() if complete(p)),
+                       key=lambda p: p.stat().st_mtime_ns, default=None)
         return None
 
 

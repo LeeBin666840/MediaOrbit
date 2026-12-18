@@ -1,5 +1,6 @@
 import os
 import requests
+from common.media_file import save_chunks
 import time
 import random
 import re
@@ -95,8 +96,9 @@ def download_image(urls, filename_base, emit_log):
             if resp.status_code != 200 or not resp.content:
                 continue
             filename = filename_base + get_real_extension(resp.content)
-            with open(filename, 'wb') as stream:
-                stream.write(resp.content)
+            if resp.content.lstrip().startswith((b'<', b'{', b'[')):
+                continue
+            save_chunks(filename, (resp.content,))
             emit_log("INFO", f"💾 已保存图片: {os.path.basename(filename)}")
             return True
         except (requests.RequestException, OSError) as error:

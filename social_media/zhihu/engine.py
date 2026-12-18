@@ -2,6 +2,7 @@
 
 # -*- coding: utf-8 -*-
 import asyncio
+from urllib.parse import urlsplit
 import os
 import random
 from asyncio import Task
@@ -112,19 +113,14 @@ class ZhihuCrawler(AbstractCrawler):
     async def search(self) -> None:
         """Search for notes and retrieve their comment information."""
         utils.logger.info("[ZhihuCrawler.search] Begin search zhihu keywords")
-        zhihu_limit_count = 20  # zhihu limit page fixed value
-        max_notes_count = max(config.CRAWLER_MAX_NOTES_COUNT, zhihu_limit_count)
+        max_notes_count = config.CRAWLER_MAX_NOTES_COUNT
         start_page = config.START_PAGE
         for keyword in config.KEYWORDS.split(","):
             source_keyword_var.set(keyword)
             utils.logger.info(f"[ZhihuCrawler.search] Current search keyword: {keyword}")
-            page = 1
-            while (page - start_page + 1) * zhihu_limit_count <= max_notes_count:
-                if page < start_page:
-                    utils.logger.info(f"[ZhihuCrawler.search] Skip page {page}")
-                    page += 1
-                    continue
-
+            page = max(1, start_page)
+            seen = set()
+            while not max_notes_count or len(seen) < max_notes_count:
                 try:
                     utils.logger.info(f"[ZhihuCrawler.search] search zhihu keyword: {keyword}, page: {page}")
                     content_list: List[ZhihuContent]  = await self.zhihu_client.get_note_by_keyword(
@@ -136,11 +132,22 @@ class ZhihuCrawler(AbstractCrawler):
                         utils.logger.info("No more content!")
                         break
 
-                    page += 1
+                    fresh = []
                     for content in content_list:
+                        key = (content.content_type, content.content_id)
+                        if key in seen:
+                            continue
+                        fresh.append(content)
+                        seen.add(key)
+                        if max_notes_count and len(seen) >= max_notes_count:
+                            break
+                    if not fresh:
+                        break
+                    page += 1
+                    for content in fresh:
                         await zhihu_store.update_zhihu_content(content)
 
-                    await self.batch_get_content_comments(content_list)
+                    await self.batch_get_content_comments(fresh)
                 except DataFetchError:
                     utils.logger.error("[ZhihuCrawler.search] Search content error")
                     return
@@ -192,7 +199,8 @@ class ZhihuCrawler(AbstractCrawler):
         utils.logger.info("[ZhihuCrawler.get_creators_and_notes] Begin get xiaohongshu creators")
         for user_link in config.ZHIHU_CREATOR_URL_LIST:
             utils.logger.info(f"[ZhihuCrawler.get_creators_and_notes] Begin get creator {user_link}")
-            user_url_token = user_link.split("/")[-1]
+            path = urlsplit(user_link).path.strip("/").split("/")
+            user_url_token = path[1] if len(path) > 1 and path[0] == "people" else path[-1]
             # get creator detail info from web html content
             createor_info: ZhihuCreator = await self.zhihu_client.get_creator_info(url_token=user_url_token)
             if not createor_info:

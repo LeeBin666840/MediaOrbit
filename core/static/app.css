@@ -2868,3 +2868,29 @@ button.norm-chip:hover {
   }
   .ch-health-grid { grid-template-columns: 1fr; }
 }
+
+/* Keep header controls separate from the workspace navigation. */
+.ch-ws-topbar-left { flex-shrink: 0; }
+.ch-ws-topbar-center { justify-content: safe center; }
+.workspace-page .tab-nav:not(.in-topbar) { max-width: 100%; flex-wrap: wrap; }
+@media (max-width: 1210px) {
+  .ch-ws-topbar .header-quick-jump { display: none; }
+}
+@media (max-width: 780px) {
+  .top-header.ch-ws-topbar { overflow-x: auto; gap: 8px; padding-inline: 10px; }
+  .ch-ws-topbar .header-online-pill { display: none; }
+  .ch-ws-topbar-center:empty { display: none; }
+}
+
+@media (max-width: 640px) {
+  .ch-ws-topbar .ch-ws-status-chip { display: none; }
+  .ch-ws-topbar .ch-ws-top-btn { padding-inline: 6px; }
+  .ch-ws-topbar .ch-ws-topbar-left { gap: 5px; }
+  .ch-ws-topbar .compact-extra { display: none; }
+  .workspace-page .tab-nav:not(.in-topbar) {
+    display: grid;
+    width: min(100%, calc(100vw - 52px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-page .tab-nav .tab-btn { font-size: 12px; padding-inline: 2px; }
+}

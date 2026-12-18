@@ -8,6 +8,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import requests
+from common.media_file import save_response
 from loguru import logger
 from DrissionPage import ChromiumPage, ChromiumOptions
 from common.paths import OUTPUT_ROOT, browser_data_dir
@@ -95,6 +96,8 @@ def select_best_video_source(video):
     variants = []
     for order, variant in enumerate(video.get("bit_rate") or []):
         if not isinstance(variant, dict):
+            continue
+        if str(variant.get("format") or "").lower() == "dash":
             continue
         address = variant.get("play_addr") or variant.get("play_addr_h264") or variant.get("play_addr_265")
         url = _first_video_url(address)
@@ -195,12 +198,7 @@ def download_video(filename, url, save_dir):
 
     try:
         response = requests.get(url, headers=headers, stream=True, timeout=15)
-        response.raise_for_status()
-
-        with open(file_path, 'wb') as f:
-            for chunk in response.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
+        save_response(response, file_path)
         logger.success(f"✅ 下载保存成功: {file_path}")
         return True
     except Exception as e:

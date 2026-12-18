@@ -149,9 +149,25 @@ def _safe_name(name: str) -> str:
     return re.sub(r'[\\/*?:"<>|]', "_", name)[:30] or "item"
 
 
+def media_snapshot(directory):
+    """Identify pre-existing files even if the downloader preserves source mtimes."""
+    if not directory or not os.path.isdir(directory):
+        return {}
+    result = {}
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            try:
+                if entry.is_file():
+                    stat = entry.stat()
+                    result[entry.name] = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
+            except FileNotFoundError:
+                continue
+    return result
+
+
 def index_files(platform: str, item_dir: str, web_dir: str,
                 task_id: str, keyword: str, emit_log: Optional[Callable] = None,
-                source_url: str = "") -> int:
+                source_url: str = "", *, before=None, filenames=None) -> int:
     """
     扫描 item_dir 下的媒体文件,逐个登记进 output/<platform>/_index.jsonl。
     返回登记条数。文件本身已由爬虫写好,这里只补索引(不重写文件)。
@@ -164,7 +180,7 @@ def index_files(platform: str, item_dir: str, web_dir: str,
     index_path = os.path.join(OUTPUT_DIR, platform, "_index.jsonl")
     os.makedirs(os.path.dirname(index_path), exist_ok=True)
 
-    media_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov"}
+    media_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov", ".avif", ".webm", ".mkv", ".m4a", ".mp3", ".opus", ".ogg", ".wav", ".flac", ".aac"}
     count = 0
     media_repository = None
     try:
@@ -175,7 +191,12 @@ def index_files(platform: str, item_dir: str, web_dir: str,
             emit_log("WARNING", f"统一媒体表初始化失败: {exc}")
     with _INDEX_LOCK:
         with open(index_path, "a", encoding="utf-8") as f:
-            for fname in sorted(os.listdir(item_dir)):
+            snapshot = media_snapshot(item_dir)
+            for fname in sorted(snapshot):
+                if filenames is not None and fname not in filenames:
+                    continue
+                if not snapshot[fname][0] or (before is not None and before.get(fname) == snapshot[fname]):
+                    continue
                 if fname.startswith("_"):
                     continue
                 ext = os.path.splitext(fname)[1].lower()

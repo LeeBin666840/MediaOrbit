@@ -360,47 +360,46 @@ class BaiduTieBaClient(AbstractApiClient):
         """
         # 百度贴吧比较特殊一些，前10个帖子是直接展示在主页上的，要单独处理，通过API获取不到
         result: List[TiebaNote] = []
+        seen = set()
+
+        async def collect(ids):
+            pending = []
+            for thread_id in ids:
+                if max_note_count and len(result) + len(pending) >= max_note_count:
+                    break
+                if thread_id and str(thread_id) not in seen:
+                    seen.add(str(thread_id))
+                    pending.append(self.get_note_by_id(thread_id))
+            if not pending:
+                return False
+            notes = [n for n in await asyncio.gather(*pending) if n is not None]
+            if notes and callback:
+                await callback(notes)
+            result.extend(notes)
+            return True
+
         if creator_page_html_content:
-            thread_id_list = (
-                self._page_extractor.extract_tieba_thread_id_list_from_creator_page(
-                    creator_page_html_content
-                )
-            )
-            utils.logger.info(
-                f"[BaiduTieBaClient.get_all_notes_by_creator] got user_name:{user_name} thread_id_list len : {len(thread_id_list)}"
-            )
-            note_detail_task = [
-                self.get_note_by_id(thread_id) for thread_id in thread_id_list
-            ]
-            notes = await asyncio.gather(*note_detail_task)
-            if callback:
-                await callback(notes)
-            result.extend(notes)
-
-        notes_has_more = 1
+            await collect(self._page_extractor.extract_tieba_thread_id_list_from_creator_page(
+                creator_page_html_content
+            ))
         page_number = 1
-        page_per_count = 20
-        total_get_count = 0
-        while notes_has_more == 1 and (max_note_count == 0 or total_get_count < max_note_count):
-            notes_res = await self.get_notes_by_creator(user_name, page_number)
-            if not notes_res or notes_res.get("no") != 0:
-                utils.logger.error(
-                    f"[WeiboClient.get_notes_by_creator] got user_name:{user_name} notes failed, notes_res: {notes_res}")
+        seen_pages = set()
+        while not max_note_count or len(result) < max_note_count:
+            response = await self.get_notes_by_creator(user_name, page_number)
+            if not response or response.get("no") != 0:
+                utils.logger.error("Tieba creator page request failed")
                 break
-            notes_data = notes_res.get("data")
-            notes_has_more = notes_data.get("has_more")
-            notes = notes_data["thread_list"]
-            utils.logger.info(
-                f"[WeiboClient.get_all_notes_by_creator] got user_name:{user_name} notes len : {len(notes)}")
-
-            note_detail_task = [self.get_note_by_id(note['thread_id']) for note in notes]
-            notes = await asyncio.gather(*note_detail_task)
-            if callback:
-                await callback(notes)
-            await asyncio.sleep(crawl_interval)
-            result.extend(notes)
+            data = response.get("data") or {}
+            threads = data.get("thread_list") or []
+            ids = tuple(str(t["thread_id"]) for t in threads if t.get("thread_id"))
+            if not ids or ids in seen_pages:
+                break
+            seen_pages.add(ids)
+            await collect(thread.get("thread_id") for thread in threads)
+            if data.get("has_more") not in (1, "1") or (max_note_count and len(result) >= max_note_count):
+                break
             page_number += 1
-            total_get_count += page_per_count
+            await asyncio.sleep(crawl_interval)
         return result
 
 

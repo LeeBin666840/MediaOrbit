@@ -92,6 +92,7 @@ output/
 a_bogus/cookie.txt
 a_bogus/*.xlsx
 a_bogus/评论数据/
+a_bogus/video/
 a_bogus/**/vmp_log.txt
 a_bogus/js1.0.1.19_fix.01/vmp_log.txt
 tiktok_output/

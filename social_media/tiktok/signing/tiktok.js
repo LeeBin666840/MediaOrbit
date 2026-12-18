@@ -1,4 +1,4 @@
-var md5 = require("md5");
+const md5 = value => require("crypto").createHash("md5").update(value).digest("hex");
 
 function getGarbledString(originalString){
     function transformStringToUint8Array(str) {

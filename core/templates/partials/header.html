@@ -125,7 +125,7 @@
             <i class="ch-ws-dot" id="topPlatHealthDot"></i>
             <span id="topPlatHealthText">正在检测登录态...</span>
         </div>
-        <button type="button" class="ch-ws-top-btn" id="topReloginBtn" title="一键唤起独立浏览器扫码补登或粘贴 Cookie">🔑 补登 / Cookie</button>
+        <button type="button" class="ch-ws-top-btn" id="topReloginBtn" title="一键唤起独立浏览器扫码补登或粘贴 Cookie">🔑 补登<span class="compact-extra"> / Cookie</span></button>
         <button type="button" class="ch-ws-top-btn emerald" id="topQuickKeepaliveBtn" title="立即执行会话保活探测">💓 保活</button>
     </div>
 
@@ -137,7 +137,7 @@
             <input id="headerQuickInput" type="text" placeholder="粘贴任意链接快速跳转..." aria-label="粘贴链接快速跳转对应平台">
             <span id="headerQuickBadge" class="header-quick-badge" hidden>跳转</span>
         </form>
-        <button type="button" class="ch-ws-top-btn" id="topProxyProbeQuickBtn" title="前往海外代理连通性测速">🌐 代理测速</button>
+        <button type="button" class="ch-ws-top-btn" id="topProxyProbeQuickBtn" title="前往海外代理连通性测速">🌐 <span class="compact-extra">代理</span>测速</button>
         <div class="header-online-pill" title="本地采集核心在线">
             <i aria-hidden="true"></i><span>ONLINE</span>
         </div>
@@ -589,12 +589,20 @@
 
     // 页面加载后绑定工作台 Tab 内部控件并拉取初始状态
     document.addEventListener('DOMContentLoaded', () => {
-        // 将工作台 .tab-nav 自动停靠至顶部悬浮指令栏中央，释放垂直空间实现一屏完整展示
+        // Keep the full tab row accessible when the header controls need the space.
         const tabSlot = document.getElementById('topbarTabSlot');
         const wsTabNav = document.querySelector('.content-wrap > .tab-nav');
         if (tabSlot && wsTabNav) {
-            wsTabNav.classList.add('in-topbar');
-            tabSlot.appendChild(wsTabNav);
+            const anchor = document.createComment('workspace tabs');
+            wsTabNav.before(anchor);
+            const wide = window.matchMedia('(min-width: 1720px)');
+            function positionTabs() {
+                wsTabNav.classList.toggle('in-topbar', wide.matches);
+                if (wide.matches) tabSlot.append(wsTabNav);
+                else anchor.after(wsTabNav);
+            }
+            wide.addEventListener('change', positionTabs);
+            positionTabs();
         }
 
         const filterBar = document.getElementById('wsHealthFilterBar');

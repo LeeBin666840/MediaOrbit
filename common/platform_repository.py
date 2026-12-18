@@ -203,7 +203,8 @@ async def save_media(
     safe_id = re.sub(r'[^0-9A-Za-z._-]+', "_", str(remote_id)).strip("._") or "media"
     suffix = extension.lstrip(".").lower() or "bin"
     path = media_dir / f"{safe_id}.{suffix}"
-    path.write_bytes(content)
+    from common.media_file import save_chunks
+    save_chunks(path, (content,))
     saved = runtime.repository.upsert_media({
         "platform": platform, "remote_id": str(remote_id), "task_id": runtime.ctx.task_id,
         "content_remote_id": str(content_remote_id or remote_id),

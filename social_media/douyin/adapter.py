@@ -10,7 +10,7 @@ import os
 import re
 from core.base import AbstractCrawler, CrawlerContext, PlatformCapabilities
 from core.registry import register
-from core.indexing import capture_logs, index_files, OUTPUT_DIR
+from core.indexing import media_snapshot, capture_logs, index_files, OUTPUT_DIR
 
 
 @register
@@ -93,9 +93,10 @@ class DouyinCrawler(AbstractCrawler):
         sec_uid = match.group(1) if match else "unknown_user"
         item_dir = os.path.join(OUTPUT_DIR, "douyin.com", sec_uid)
 
+        before = media_snapshot(item_dir)
         with capture_logs(ctx.emit_log, modules=["social_media.douyin.crawler"]):
             count = run_douyin_scraper(ctx.dp, ctx.keyword, item_dir, ctx.max_items)
 
         index_files(self.platform, item_dir, f"douyin.com/{sec_uid}",
-                    ctx.task_id, ctx.keyword, ctx.emit_log)
+                    ctx.task_id, ctx.keyword, ctx.emit_log, before=before)
         return count or 0

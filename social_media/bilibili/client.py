@@ -235,28 +235,30 @@ class BilibiliClient(AbstractApiClient):
         result = []
         is_end = False
         next_page = 0
-        while not is_end and len(result) < max_count:
-            comments_res = await self.get_video_comments(video_id, CommentOrderType.DEFAULT, next_page)
-            cursor_info: Dict = comments_res.get("cursor")
-            comment_list: List[Dict] = comments_res.get("replies", [])
-            is_end = cursor_info.get("is_end")
-            next_page = cursor_info.get("next")
+        seen = set()
+        while not is_end and len(result) < max_count and next_page not in seen:
+            seen.add(next_page)
+            response = await self.get_video_comments(video_id, CommentOrderType.DEFAULT, next_page)
+            cursor = response.get("cursor") or {}
+            comments = (response.get("replies") or [])[:max_count - len(result)]
+            if not comments:
+                break
+            if callback:
+                await callback(video_id, comments)
+            result.extend(comments)
             if is_fetch_sub_comments:
-                for comment in comment_list:
-                    comment_id = comment['rpid']
-                    if (comment.get("rcount", 0) > 0):
-                        {
-                            await self.get_video_all_level_two_comments(
-                                video_id, comment_id, CommentOrderType.DEFAULT, 10, crawl_interval,  callback)
-                        }
-            if len(result) + len(comment_list) > max_count:
-                comment_list = comment_list[:max_count - len(result)]
-            if callback:  # 如果有回调函数，就执行回调函数
-                await callback(video_id, comment_list)
-            await asyncio.sleep(crawl_interval)
-            if not is_fetch_sub_comments:
-                result.extend(comment_list)
-                continue
+                for comment in comments:
+                    if len(result) >= max_count:
+                        break
+                    if comment.get("rcount", 0):
+                        result.extend(await self.get_video_all_level_two_comments(
+                            video_id, comment["rpid"], CommentOrderType.DEFAULT, 10,
+                            crawl_interval, callback, max_count - len(result)
+                        ))
+            next_page = cursor.get("next")
+            is_end = cursor.get("is_end") or next_page is None
+            if not is_end and len(result) < max_count:
+                await asyncio.sleep(crawl_interval)
         return result
 
     async def get_video_all_level_two_comments(self,
@@ -266,7 +268,8 @@ class BilibiliClient(AbstractApiClient):
                                                ps: int = 10,
                                                crawl_interval: float = 1.0,
                                                callback: Optional[Callable] = None,
-                                               ) -> Dict:
+                                               remaining: Optional[int] = None,
+                                               ) -> List[Dict]:
         """
         get video all level two comments for a level one comment
         :param video_id: 视频 ID
@@ -279,17 +282,23 @@ class BilibiliClient(AbstractApiClient):
         """
 
         pn = 1
-        while True:
+        replies = []
+        while remaining is None or len(replies) < remaining:
             result = await self.get_video_level_two_comments(
                 video_id, level_one_comment_id, pn, ps, order_mode)
-            comment_list: List[Dict] = result.get("replies", [])
-            if callback:  # 如果有回调函数，就执行回调函数
-                await callback(video_id, comment_list)
-            await asyncio.sleep(crawl_interval)
-            if (int(result["page"]["count"]) <= pn * ps):
+            batch = result.get("replies") or []
+            if remaining is not None:
+                batch = batch[:remaining - len(replies)]
+            if not batch:
                 break
-
+            if callback:
+                await callback(video_id, batch)
+            replies.extend(batch)
+            if int((result.get("page") or {}).get("count") or 0) <= pn * ps:
+                break
             pn += 1
+            await asyncio.sleep(crawl_interval)
+        return replies
 
     async def get_video_level_two_comments(self,
                                            video_id: str,
@@ -481,11 +490,22 @@ class BilibiliClient(AbstractApiClient):
         result = []
         offset = ""
         has_more = True
-        while has_more and len(result) < max_count:
+        seen_offsets = set()
+        seen_ids = set()
+        while has_more and len(result) < max_count and offset not in seen_offsets:
+            seen_offsets.add(offset)
             dynamics_res = await self.get_creator_dynamics(creator_id, offset)
-            dynamics_list: List[Dict] = dynamics_res["items"]
-            has_more = dynamics_res["has_more"]
-            offset = dynamics_res["offset"]
+            dynamics_list = []
+            for item in dynamics_res.get("items") or []:
+                key = item.get("id_str") or item.get("id")
+                if key and key in seen_ids:
+                    continue
+                seen_ids.add(key)
+                dynamics_list.append(item)
+            if not dynamics_list:
+                break
+            offset = dynamics_res.get("offset")
+            has_more = dynamics_res.get("has_more") and bool(offset)
             if len(result) + len(dynamics_list) > max_count:
                 dynamics_list = dynamics_list[:max_count - len(result)]
             if callback:

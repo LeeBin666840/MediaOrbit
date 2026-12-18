@@ -205,8 +205,11 @@ def main():
 
     comment_list = []
     cursor = 0
+    seen_cursors = set()
+    seen_comments = set()
     page = 0
-    while True:
+    while str(cursor) not in seen_cursors:
+        seen_cursors.add(str(cursor))
         page += 1
         data = fetch_comment_page(modal_id, cursor, cookies)
         if data is None:
@@ -218,6 +221,11 @@ def main():
             break
         logger.debug(f'--- 第 {page} 页，本页 {len(comments)} 条评论 ---')
         for comment in comments:
+            comment_id = comment.get('cid')
+            if comment_id and str(comment_id) in seen_comments:
+                continue
+            if comment_id:
+                seen_comments.add(str(comment_id))
             try:
                 nickname = comment['user']['nickname']
                 ip_label = comment.get('ip_label', '未知')
@@ -229,13 +237,14 @@ def main():
             comment_list.append(['评论内容', nickname, ip_label, text, ctime, digg])
             logger.info(f'家住{ip_label}的{nickname}说：{text}')
 
-            comment_id = comment.get('cid')
             reply_total = comment.get('reply_comment_total', 0)
-            if not reply_total:
+            if not comment_id or not reply_total:
                 continue
             # 抓该评论的二级回复
             com_cursor = 0
-            while True:
+            reply_cursors = set()
+            while str(com_cursor) not in reply_cursors:
+                reply_cursors.add(str(com_cursor))
                 rdata = fetch_reply_page(modal_id, comment_id, com_cursor, cookies)
                 if rdata is None:
                     break
@@ -243,6 +252,11 @@ def main():
                 if not replies:
                     break
                 for com in replies:
+                    reply_id = com.get('cid') or com.get('comment_id')
+                    if reply_id and str(reply_id) in seen_comments:
+                        continue
+                    if reply_id:
+                        seen_comments.add(str(reply_id))
                     try:
                         com_text = com['text']
                         com_name = com['user']['nickname']
@@ -255,13 +269,13 @@ def main():
                     logger.success(f'  来自{com_label}的{com_name}回复：{com_text}')
                 if not rdata.get('has_more'):
                     break
-                com_cursor = rdata.get('cursor', com_cursor + len(replies))
+                com_cursor = rdata.get('cursor') or 0
                 time.sleep(random.uniform(1, 2))
 
         if not data.get('has_more'):
             logger.info('已没有更多评论，爬取结束')
             break
-        cursor = data.get('cursor', cursor + len(comments))
+        cursor = data.get('cursor') or 0
         time.sleep(random.uniform(1, 2))
 
     if comment_list:
